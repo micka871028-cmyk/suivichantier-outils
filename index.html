@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1E1E1E">
+<title>Suivi de Chantier & Outils</title>
+<script src="capacitor.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Noto+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* BTP Color Palette — mode nuit (défaut) */
+  --jaune:       #F5C400;
+  --jaune-dark:  #C49A00;
+  --jaune-light: #FFD740;
+  --beton:       #B0A090;
+  --beton-light: #D4C9BC;
+  --anthracite:  #1E1E1E;
+  --anthracite2: #2A2A2A;
+  --anthracite3: #333333;
+  --anthracite4: #3E3E3E;
+  --rouge-secu:  #D32F2F;
+  --vert-secu:   #388E3C;
+  --text:        #F0EDE8;
+  --text-muted:  #8A8070;
+  --border:      #3E3A34;
+  --sidebar-w:   64px;
+  --radius:      10px;
+}
+
+/* ── MODE CLAIR ── */
+#app-phone.light-mode {
+  --anthracite:  #F4F1EC;
+  --anthracite2: #EDEAE4;
+  --anthracite3: #E2DDD6;
+  --anthracite4: #D6D0C8;
+  --text:        #1A1814;
+  --text-muted:  #6B6050;
+  --border:      #C8C0B4;
+  --jaune:       #D4A800;
+  --jaune-dark:  #A88400;
+}
+
+
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+/* Safe area pour les téléphones avec encoche */
+.app {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  width: 100vw !important;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: 'Noto Sans', sans-serif;
+  background: var(--anthracite);
+  color: var(--text);
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+
+
+
+/* ── STATUS BAR — espace pour la barre système native ── */
+.status-bar {
+  height: env(safe-area-inset-top, 0px);
+  flex-shrink: 0;
+  background: var(--anthracite);
+}
+
+/* ── SCREENS ── */
+.app { width:100vw; height:100vh; display:flex; flex-direction:column; background:var(--anthracite); overflow:hidden; }
+.screen { display:none; flex:1; flex-direction:column; overflow:hidden; }
+.screen.active { display:flex; }
+
+/* ═══════════════════════════════
+   HOME SCREEN
+═══════════════════════════════ */
+.home-header {
+  padding: 0 20px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-badge {
+  width: 38px; height: 38px;
+  background: var(--jaune);
+  border-radius: 8px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 20px;
+}
+
+.logo-text {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text);
+}
+
+.logo-text em { color: var(--jaune); font-style:normal; }
+
+.home-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:8px; }
+
+.section-label {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--text-muted);
+  padding: 8px 4px 4px;
+}
+
+.tool-row {
+  background: var(--anthracite2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+  transition: all 0.12s;
+  width: 100%;
+  text-align: left;
+}
+
+.tool-row:hover { background: var(--anthracite3); border-color: var(--jaune); }
+.tool-row:active { transform: scale(0.98); }
+
+.tool-row-icon {
+  width: 42px; height: 42px;
+  border-radius: 8px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.ic-y  { background: rgba(245,196,0,0.12); }
+.ic-b  { background: rgba(74,144,226,0.12); }
+.ic-g  { background: rgba(56,142,60,0.12); }
+.ic-r  { background: rgba(211,47,47,0.12); }
+.ic-s  { background: rgba(176,160,144,0.12); }
+
+.tool-row-info { flex:1; }
+.tool-row-name { font-weight:600; font-size:14px; color:var(--text); }
+.tool-row-desc { font-size:11px; color:var(--text-muted); margin-top:2px; }
+.tool-row-arrow { color:var(--text-muted); font-size:18px; }
+
+.home-footer {
+  padding: 12px 16px 28px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+  background: var(--anthracite);
+}
+
+.footer-btn {
+  border-radius: var(--radius);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.12s;
+  border: 1px solid var(--border);
+  background: var(--anthracite2);
+  font-family: 'Noto Sans', sans-serif;
+}
+
+.footer-btn.primary { background: var(--anthracite2); border-color:var(--border); }
+.footer-btn.primary .fb-label { color: var(--text); }
+.footer-btn:active { transform:scale(0.97); opacity:0.85; }
+.fb-icon { font-size:22px; }
+.fb-label { font-size:12px; font-weight:700; color:var(--text); font-family:'Rajdhani',sans-serif; letter-spacing:0.5px; text-transform:uppercase; }
+
+/* ═══════════════════════════════
+   DOSSIER SCREEN
+═══════════════════════════════ */
+#screen-dossier-p, #screen-dossier-t {
+  flex-direction: row !important;
+}
+
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--anthracite2);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0;
+  gap: 2px;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.sb-btn {
+  width: 48px; height: 48px;
+  border-radius: 10px;
+  display: flex; align-items:center; justify-content:center;
+  font-size: 20px;
+  cursor: pointer;
+  transition: all 0.12s;
+  border: 1px solid transparent;
+  position: relative;
+}
+
+.sb-btn:hover { background: rgba(245,196,0,0.1); border-color:rgba(245,196,0,0.2); }
+.sb-btn:active, .sb-btn.active { background: rgba(245,196,0,0.15); border-color:rgba(245,196,0,0.4); }
+
+.sb-divider { width:32px; height:1px; background:var(--border); margin:4px 0; flex-shrink:0; }
+
+.dossier-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.dossier-topbar {
+  padding: 10px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  background: var(--anthracite2);
+}
+
+.back-ico {
+  width: 34px; height: 34px;
+  background: var(--anthracite3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:18px; flex-shrink:0;
+  transition:all 0.12s;
+}
+
+.back-ico:active { background:var(--anthracite4); }
+
+.topbar-info { flex:1; min-width:0; }
+
+.client-name {
+  font-family:'Rajdhani',sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+
+.client-date { font-size:11px; color:var(--text-muted); }
+
+.export-btn {
+  background: var(--jaune);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px;
+  font-weight:700;
+  color: var(--anthracite);
+  cursor:pointer;
+  letter-spacing:0.5px;
+  display:flex; align-items:center; gap:4px;
+  transition:all 0.12s;
+  flex-shrink:0;
+}
+
+.export-btn:active { background:var(--jaune-dark); }
+
+/* Feed */
+.feed {
+  flex:1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feed-item {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  animation: fadeIn 0.2s ease;
+}
+
+.light-mode .feed-item {
+  background: #3A3A3A;
+  border-color: #4A4A4A;
+}
+
+.light-mode .feed-item .fi-content { color: #F0EDE8; }
+.light-mode .feed-item .fi-time { color: #8A8070; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(4px)} to{opacity:1;transform:translateY(0)} }
+
+.fi-type {
+  font-family:'Rajdhani',sans-serif;
+  font-size:10px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--jaune);
+  margin-bottom:5px;
+}
+
+.fi-content { font-size:13px; line-height:1.55; color: #1A1814; }
+.fi-content strong { color: var(--jaune-dark); }
+.fi-time { font-size:10px; color: #6B6050; margin-top:6px; }
+
+.light-mode .fi-content { color: #F0EDE8; }
+.light-mode .fi-content strong { color: var(--jaune-light); }
+.light-mode .fi-time { color: #8A8070; }
+
+.fi-img {
+  width:100%; border-radius:6px; margin-top:6px;
+  background: var(--anthracite3);
+  height: 120px;
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px; color:var(--text-muted);
+  border: 1px dashed var(--border);
+}
+
+/* Note bar */
+.note-bar {
+  padding: 10px 12px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--anthracite2);
+  flex-shrink:0;
+}
+
+.note-input {
+  flex:1;
+  background: var(--anthracite3);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-family:'Noto Sans',sans-serif;
+  font-size:13px;
+  color:var(--text);
+  outline:none;
+  transition:border-color 0.15s;
+}
+
+.note-input:focus { border-color:var(--jaune); }
+.note-input::placeholder { color:var(--text-muted); }
+
+.send-btn {
+  width:36px; height:36px;
+  background:var(--jaune);
+  border:none; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:16px; flex-shrink:0;
+  color:var(--anthracite); font-weight:700;
+  transition:all 0.12s;
+}
+
+.send-btn:active { background:var(--jaune-dark); transform:scale(0.95); }
+
+/* ═══════════════════════════════
+   MES DOSSIERS
+═══════════════════════════════ */
+.dossiers-header {
+  padding: 0 16px 14px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border);
+}
+
+.dossiers-title { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; flex:1; }
+
+.dossiers-grid {
+  flex:1; overflow-y:auto;
+  padding:14px;
+  display:grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap:10px;
+  align-content:start;
+}
+
+.dossier-card {
+  background:var(--anthracite2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  overflow:hidden;
+  cursor:pointer;
+  transition:all 0.12s;
+}
+
+.dossier-card:hover { border-color:var(--jaune); }
+.dossier-card:active { transform:scale(0.97); }
+
+.dc-thumb {
+  height:80px;
+  background:var(--anthracite3);
+  display:flex; align-items:center; justify-content:center;
+  font-size:32px;
+  border-bottom:1px solid var(--border);
+}
+
+.dc-info { padding:10px 12px; }
+.dc-name { font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text); }
+.dc-date { font-size:10px; color:var(--text-muted); margin-top:2px; }
+
+.dc-badge {
+  display:inline-block;
+  font-family:'Rajdhani',sans-serif;
+  font-size:10px; font-weight:700;
+  padding:2px 7px; border-radius:4px;
+  margin-top:5px; letter-spacing:0.5px;
+  text-transform:uppercase;
+}
+
+.badge-en-cours { background:rgba(245,196,0,0.15); color:var(--jaune); }
+.badge-devis { background:rgba(74,144,226,0.15); color:#4A90E2; }
+.badge-termine { background:rgba(56,142,60,0.15); color:#5CB85C; }
+
+/* ═══════════════════════════════
+   TOOL SCREEN
+═══════════════════════════════ */
+.tool-header {
+  padding: 0 16px 14px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border);
+}
+
+.tool-title { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; }
+
+.tool-body { flex:1; overflow-y:auto; padding:16px; display:flex; flex-direction:column; gap:12px; }
+
+.calc-block {
+  background:var(--anthracite2);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:18px;
+}
+
+.calc-block-title {
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px; font-weight:700;
+  text-transform:uppercase; letter-spacing:1.5px;
+  color:var(--jaune);
+  margin-bottom:14px;
+}
+
+.field-row {
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:10px;
+}
+
+.field-label { font-size:12px; color:var(--text-muted); width:120px; flex-shrink:0; }
+
+.field-input {
+  flex:1;
+  background:var(--anthracite3);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:9px 12px;
+  font-family:'Noto Sans',sans-serif;
+  font-size:15px; font-weight:600;
+  color:var(--text); outline:none;
+  transition:border-color 0.15s;
+}
+
+.field-input:focus { border-color:var(--jaune); }
+.field-unit { font-size:12px; color:var(--text-muted); width:26px; text-align:right; flex-shrink:0; }
+
+.calc-go {
+  width:100%; background:var(--jaune); border:none;
+  border-radius:8px; padding:12px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:17px; font-weight:700;
+  color:var(--anthracite); cursor:pointer;
+  letter-spacing:0.5px; transition:all 0.12s; margin-top:4px;
+}
+
+.calc-go:active { background:var(--jaune-dark); transform:scale(0.98); }
+
+.result-block {
+  background:rgba(245,196,0,0.08);
+  border:1px solid rgba(245,196,0,0.25);
+  border-radius:var(--radius);
+  padding:18px;
+  display:none;
+}
+
+.result-block.show { display:block; }
+
+.result-main-label { font-size:11px; color:var(--text-muted); margin-bottom:4px; text-transform:uppercase; letter-spacing:1px; }
+
+.result-main-val {
+  font-family:'Rajdhani',sans-serif;
+  font-size:48px; font-weight:700;
+  color:var(--jaune); line-height:1;
+}
+
+.result-main-unit { font-size:20px; color:var(--text-muted); margin-left:4px; }
+
+.result-grid {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:10px; margin-top:14px;
+  padding-top:14px;
+  border-top:1px solid var(--border);
+}
+
+.rg-item {}
+.rg-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-muted); }
+.rg-val { font-size:17px; font-weight:700; margin-top:2px; color:var(--text); }
+
+.save-to-dossier {
+  width:100%; background:var(--anthracite2); border:1px solid var(--border);
+  border-radius:8px; padding:12px;
+  font-family:'Noto Sans',sans-serif;
+  font-size:13px; font-weight:600;
+  color:var(--text); cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:all 0.12s;
+}
+
+.save-to-dossier:active { background:var(--anthracite3); }
+
+/* ═══════════════════════════════
+   CROQUIS
+═══════════════════════════════ */
+.croquis-toolbar {
+  padding: 10px 14px;
+  display:flex; align-items:center; gap:8px;
+  border-bottom:1px solid var(--border);
+  background:var(--anthracite2);
+  flex-shrink:0;
+  flex-wrap:wrap;
+}
+
+.croquis-btn {
+  background:var(--anthracite3); border:1px solid var(--border);
+  border-radius:7px; padding:7px 12px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:13px; font-weight:600;
+  color:var(--text); cursor:pointer;
+  transition:all 0.12s;
+  display:flex; align-items:center; gap:6px;
+}
+
+.croquis-btn.active, .croquis-btn:active { background:rgba(245,196,0,0.15); border-color:rgba(245,196,0,0.4); color:var(--jaune); }
+.croquis-btn.danger { color:var(--rouge-secu); border-color:rgba(211,47,47,0.3); }
+.croquis-btn.save { background:var(--jaune); border-color:var(--jaune); color:var(--anthracite); }
+
+.color-dot {
+  width:18px; height:18px; border-radius:50%; cursor:pointer;
+  border:2px solid transparent; transition:all 0.12s;
+}
+
+.color-dot.active { border-color:white; transform:scale(1.2); }
+
+.size-slider {
+  width:70px;
+  accent-color:var(--jaune);
+}
+
+.canvas-wrap {
+  flex:1; background:#F5F0E8; position:relative; overflow:hidden;
+}
+
+#croquis-canvas {
+  width:100%; height:100%; display:block; cursor:crosshair;
+  touch-action:none;
+}
+
+/* ═══════════════════════════════
+   MODAL
+═══════════════════════════════ */
+.modal-bg {
+  position:absolute; top:0; left:0; width:100%; height:100%;
+  background:rgba(0,0,0,0.75); backdrop-filter:blur(4px);
+  display:none; align-items:flex-end; z-index:200;
+}
+
+.modal-bg.open { display:flex; }
+
+.modal-sheet {
+  width:100%; background:var(--anthracite2);
+  border-radius:20px 20px 0 0;
+  padding:20px 20px 36px;
+  border-top:1px solid var(--border);
+}
+
+.modal-handle { width:36px; height:4px; background:var(--border); border-radius:2px; margin:0 auto 20px; }
+
+.modal-title { font-family:'Rajdhani',sans-serif; font-size:22px; font-weight:700; margin-bottom:16px; }
+
+.modal-input {
+  width:100%; background:var(--anthracite3);
+  border:1px solid var(--border);
+  border-radius:9px; padding:13px 16px;
+  font-family:'Noto Sans',sans-serif;
+  font-size:16px; color:var(--text); outline:none;
+  margin-bottom:14px; transition:border-color 0.15s;
+}
+
+.modal-input:focus { border-color:var(--jaune); }
+.modal-input::placeholder { color:var(--text-muted); }
+
+.modal-confirm {
+  width:100%; background:var(--jaune); border:none;
+  border-radius:9px; padding:14px;
+  font-family:'Rajdhani',sans-serif;
+  font-size:18px; font-weight:700;
+  color:var(--anthracite); cursor:pointer; letter-spacing:0.5px;
+  transition:all 0.12s;
+}
+
+.modal-confirm:active { background:var(--jaune-dark); }
+
+/* ── ONBOARDING ── */
+.onboarding {
+  flex:1; display:flex; flex-direction:column;
+  padding: 20px 16px 16px;
+  overflow: hidden;
+}
+.ob-title { font-family:'Rajdhani',sans-serif; font-size:20px; font-weight:700; margin-bottom:4px; }
+.ob-sub { font-size:12px; color:var(--text-muted); margin-bottom:16px; }
+.ob-progress { display:flex; gap:6px; margin-bottom:18px; }
+.ob-dot { flex:1; height:3px; border-radius:2px; background:var(--border); transition:background 0.3s; }
+.ob-dot.active { background:var(--jaune); }
+.ob-grid { flex:1; overflow-y:auto; display:grid; grid-template-columns:repeat(2,1fr); gap:8px; align-content:start; }
+.ob-card { background:var(--anthracite2); border:2px solid var(--border); border-radius:var(--radius); padding:14px 10px; display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer; transition:all 0.15s; text-align:center; user-select:none; }
+.ob-card:active { transform:scale(0.96); }
+.ob-card.selected { border-color:var(--jaune); background:rgba(245,196,0,0.08); }
+.ob-card-icon { font-size:26px; }
+.ob-card-name { font-family:'Rajdhani',sans-serif; font-size:13px; font-weight:700; color:var(--text); line-height:1.2; }
+.ob-card-check { width:18px; height:18px; border-radius:50%; border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; transition:all 0.15s; flex-shrink:0; }
+.ob-card.selected .ob-card-check { background:var(--jaune); border-color:var(--jaune); color:var(--anthracite); }
+.ob-footer { padding-top:12px; display:flex; gap:8px; }
+.ob-btn-back { background:var(--anthracite2); border:1px solid var(--border); border-radius:9px; padding:13px 16px; font-family:'Rajdhani',sans-serif; font-size:15px; font-weight:700; color:var(--text); cursor:pointer; transition:all 0.12s; }
+.ob-btn-next { flex:1; background:var(--jaune); border:none; border-radius:9px; padding:13px; font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:700; color:var(--anthracite); cursor:pointer; letter-spacing:0.5px; transition:all 0.12s; }
+.ob-btn-next:disabled { opacity:0.4; cursor:not-allowed; }
+.ob-btn-next:not(:disabled):active { background:var(--jaune-dark); }
+
+/* scrollbar */
+::-webkit-scrollbar { width:4px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+/* ── CALCULATRICE ── */
+.calc-key {
+  background:var(--anthracite3); border:1px solid var(--border);
+  border-radius:8px; padding:12px 6px;
+  font-family:'Rajdhani',sans-serif; font-size:16px; font-weight:600;
+  color:var(--text); cursor:pointer; transition:all 0.1s;
+  text-align:center;
+}
+.calc-key:active { transform:scale(0.94); background:var(--anthracite4); }
+.calc-key-op { background:rgba(245,196,0,0.12); color:var(--jaune); border-color:rgba(245,196,0,0.2); }
+.calc-key-danger { background:rgba(211,47,47,0.12); color:#EF5350; border-color:rgba(211,47,47,0.2); }
+.calc-key-inject { background:rgba(56,142,60,0.15); color:#66BB6A; border-color:rgba(56,142,60,0.3); font-size:13px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════
+     TÉLÉPHONE
+════════════════════════════ -->
+<div class="app" id="app-phone">
+
+      <!-- ONBOARDING ÉTAPE 1 : CORPS DE MÉTIER -->
+      <div class="screen active" id="ph-ob1">
+          <div style="padding:8px 16px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding-bottom:12px">
+          <div style="width:32px;height:32px;background:#1565C0;border-radius:7px;overflow:hidden;flex-shrink:0">
+            <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" fill="#1565C0"/><polygon points="16,4 27,14 5,14" fill="#90CAF9"/><rect x="8" y="14" width="16" height="12" fill="#BBDEFB"/><rect x="8" y="14" width="7" height="3" fill="none" stroke="#1565C0" stroke-width="0.7"/><rect x="15" y="14" width="9" height="3" fill="none" stroke="#1565C0" stroke-width="0.7"/><rect x="8" y="17" width="5" height="3" fill="none" stroke="#1565C0" stroke-width="0.7"/><rect x="13" y="17" width="5" height="3" fill="none" stroke="#1565C0" stroke-width="0.7"/><rect x="18" y="17" width="6" height="3" fill="none" stroke="#1565C0" stroke-width="0.7"/><rect x="11" y="22" width="10" height="4" fill="#1565C0" rx="1"/></svg>
+          </div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700">Suivi Chantier <em style="color:var(--jaune)">& Outils</em></div>
+        </div>
+        <div class="onboarding">
+          <div class="ob-progress"><div class="ob-dot active"></div><div class="ob-dot"></div></div>
+          <div class="ob-title">Votre corps de métier</div>
+          <div class="ob-sub">Sélectionnez un ou plusieurs métiers</div>
+          <div class="ob-grid" id="ph-ob1-grid">
+            <!-- généré par JS -->
+          </div>
+          <div class="ob-footer">
+            <button class="ob-btn-next" id="ph-ob1-next" disabled onclick="phOb1Next()">Suivant →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ONBOARDING ÉTAPE 2 : OUTILS -->
+      <div class="screen" id="ph-ob2">
+          <div style="padding:8px 16px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+          <div style="width:32px;height:32px;background:#1565C0;border-radius:7px;overflow:hidden;flex-shrink:0">
+            <svg viewBox="0 0 32 32" width="32" height="32"><rect width="32" height="32" fill="#1565C0"/><polygon points="16,4 27,14 5,14" fill="#90CAF9"/><rect x="8" y="14" width="16" height="12" fill="#BBDEFB"/><rect x="11" y="22" width="10" height="4" fill="#1565C0" rx="1"/></svg>
+          </div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700">Suivi Chantier <em style="color:var(--jaune)">& Outils</em></div>
+        </div>
+        <div class="onboarding">
+          <div class="ob-progress"><div class="ob-dot active"></div><div class="ob-dot active"></div></div>
+          <div class="ob-title">Vos outils</div>
+          <div class="ob-sub" id="ph-ob2-sub">Choisissez les outils à afficher</div>
+          <div class="ob-grid" id="ph-ob2-grid"></div>
+          <div class="ob-footer">
+            <button class="ob-btn-back" onclick="phScreen('ob1')">‹</button>
+            <button class="ob-btn-next" id="ph-ob2-next" disabled onclick="phOb2Finish()">Commencer →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HOME -->
+      <div class="screen" id="ph-home">
+        <div class="home-header">
+          <div class="logo">
+            <div class="logo-badge" style="background:#1565C0;padding:0;overflow:hidden">
+              <svg viewBox="0 0 38 38" width="38" height="38" xmlns="http://www.w3.org/2000/svg">
+                <!-- Maison en parpaings fond bleu -->
+                <rect width="38" height="38" fill="#1565C0"/>
+                <!-- toit -->
+                <polygon points="19,6 32,18 6,18" fill="#90CAF9"/>
+                <!-- mur parpaings -->
+                <rect x="10" y="18" width="18" height="13" fill="#BBDEFB"/>
+                <!-- rangée 1 parpaings -->
+                <rect x="10" y="18" width="8" height="4" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <rect x="18" y="18" width="10" height="4" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <!-- rangée 2 parpaings -->
+                <rect x="10" y="22" width="6" height="4" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <rect x="16" y="22" width="6" height="4" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <rect x="22" y="22" width="6" height="4" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <!-- rangée 3 parpaings -->
+                <rect x="10" y="26" width="8" height="5" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <rect x="18" y="26" width="10" height="5" fill="none" stroke="#1565C0" stroke-width="0.8"/>
+                <!-- porte -->
+                <rect x="15" y="25" width="8" height="6" fill="#1565C0" rx="1"/>
+              </svg>
+            </div>
+            <div class="logo-text" ondblclick="toggleMode()" title="Double-tap : changer de thème">Suivi Chantier<br><em style="font-size:14px;letter-spacing:0.5px">& Outils</em></div>
+          </div>
+          <button onclick="resetOnboarding()" style="background:transparent;border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text-muted);font-size:11px;font-family:'Rajdhani',sans-serif;font-weight:600;letter-spacing:0.5px;cursor:pointer" title="Changer de métier">🔧 Métier</button>
+        </div>
+        <div class="home-body" id="ph-tools">
+          <div class="section-label">Outils rapides</div>
+          <button class="tool-row" onclick="phTool('beton')">
+            <div class="tool-row-icon ic-y">🪣</div>
+            <div class="tool-row-info"><div class="tool-row-name">Volume béton</div><div class="tool-row-desc">Dalle, fondations, poteaux</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('parpaing')">
+            <div class="tool-row-icon ic-s">🧱</div>
+            <div class="tool-row-info"><div class="tool-row-name">Parpaings & mortier</div><div class="tool-row-desc">Avec déduction ouvertures</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('surface')">
+            <div class="tool-row-icon ic-g">📐</div>
+            <div class="tool-row-info"><div class="tool-row-name">Surface & périmètre</div><div class="tool-row-desc">Rectangle, L, trapèze</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('enduit')">
+            <div class="tool-row-icon ic-b">🪣</div>
+            <div class="tool-row-info"><div class="tool-row-name">Enduit</div><div class="tool-row-desc">Surface + quantité de sacs</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('semelle')">
+            <div class="tool-row-icon ic-r">⬜</div>
+            <div class="tool-row-info"><div class="tool-row-name">Semelle filante</div><div class="tool-row-desc">Volume béton armé</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('niveau')">
+            <div class="tool-row-icon ic-b">🫧</div>
+            <div class="tool-row-info"><div class="tool-row-name">Niveau à bulle</div><div class="tool-row-desc">Horizontal & vertical</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('angle')">
+            <div class="tool-row-icon ic-y" style="padding:0">
+              <svg viewBox="0 0 42 42" width="42" height="42" xmlns="http://www.w3.org/2000/svg">
+                <rect width="42" height="42" rx="8" fill="rgba(245,196,0,0.12)"/>
+                <!-- demi-cercle rapporteur -->
+                <path d="M 8 30 A 13 13 0 0 1 34 30" fill="none" stroke="#F5C400" stroke-width="2.5"/>
+                <!-- base plate -->
+                <line x1="8" y1="30" x2="34" y2="30" stroke="#F5C400" stroke-width="2"/>
+                <!-- aiguille mobile -->
+                <line x1="21" y1="30" x2="30" y2="14" stroke="#F5C400" stroke-width="2" stroke-linecap="round"/>
+                <!-- graduation ticks -->
+                <line x1="21" y1="17" x2="21" y2="20" stroke="#F5C400" stroke-width="1.2"/>
+                <line x1="13" y1="22" x2="15" y2="24" stroke="#F5C400" stroke-width="1.2"/>
+                <line x1="29" y1="22" x2="27" y2="24" stroke="#F5C400" stroke-width="1.2"/>
+                <!-- pivot -->
+                <circle cx="21" cy="30" r="2" fill="#F5C400"/>
+              </svg>
+            </div>
+            <div class="tool-row-info"><div class="tool-row-name">Rapporteur d'angle</div><div class="tool-row-desc">Mesure via capteur</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+          <button class="tool-row" onclick="phTool('conv')">
+            <div class="tool-row-icon ic-s">🔄</div>
+            <div class="tool-row-info"><div class="tool-row-name">Convertisseur</div><div class="tool-row-desc">m², m³, kg, t, cm…</div></div>
+            <div class="tool-row-arrow">›</div>
+          </button>
+        </div>
+        <div class="home-footer" style="grid-template-columns:1fr 1fr auto">
+          <button class="footer-btn primary" onclick="phModal()">
+            <div class="fb-icon">📁</div>
+            <div class="fb-label">Nouveau dossier</div>
+          </button>
+          <button class="footer-btn" onclick="phScreen('dossiers')">
+            <div class="fb-icon">🗂️</div>
+            <div class="fb-label">Mes dossiers</div>
+          </button>
+          <button class="footer-btn" onclick="phAddOutil()" style="min-width:56px">
+            <div class="fb-icon" style="font-size:26px;font-weight:700;line-height:1">+</div>
+            <div class="fb-label">Outils</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- DOSSIER -->
+      <div class="screen" id="ph-dossier" style="flex-direction:row!important">
+        <div class="sidebar" id="ph-sidebar">
+          <!-- généré dynamiquement par buildSidebar() -->
+        </div>
+        <div class="dossier-main">
+          <div class="dossier-topbar">
+            <div class="back-ico" onclick="phScreen('dossiers')">‹</div>
+            <div class="topbar-info">
+              <div class="client-name" id="ph-client">M. Dupont</div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <div class="client-date" id="ph-date">Aujourd'hui · Extension</div>
+                <div id="ph-statut-val" onclick="cycleStatut()" data-statut="en_cours" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;border:1px solid;cursor:pointer;white-space:nowrap;letter-spacing:0.5px">En cours</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="export-btn" style="background:var(--anthracite3);border:1px solid var(--border);color:var(--text);font-size:12px;padding:7px 10px" onclick="saveDossier()" id="btn-save" title="Enregistrer">💾</button>
+              <button class="export-btn" onclick="exportDossierPDF()">📤 PDF</button>
+            </div>
+          </div>
+          <div class="feed" id="ph-feed">
+            <div class="feed-item">
+              <div class="fi-type">📝 Note</div>
+              <div class="fi-content">Extension arrière ~25m². Murs parpaings 20cm. Dalle béton.</div>
+              <div class="fi-time">09:43</div>
+            </div>
+            <div class="feed-item">
+              <div class="fi-type">🪣 Calcul béton</div>
+              <div class="fi-content">Dalle 5×5m ép.15cm → <strong>3,75 m³</strong> · 107 sacs 35kg</div>
+              <div class="fi-time">09:51</div>
+            </div>
+          </div>
+          <div class="note-bar">
+            <input class="note-input" id="ph-note" placeholder="Note…" onkeydown="if(event.key==='Enter')phSend()">
+            <button class="send-btn" onclick="phSend()">↑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MES DOSSIERS -->
+      <div class="screen" id="ph-dossiers">
+        <div class="dossiers-header">
+          <div class="back-ico" onclick="phScreen('home')">‹</div>
+          <div class="dossiers-title">Mes dossiers</div>
+        </div>
+        <div class="dossiers-grid" id="ph-dossiers-grid">
+          <!-- généré dynamiquement selon les métiers sélectionnés -->
+        </div>
+      </div>
+
+      <!-- TOOL -->
+      <div class="screen" id="ph-tool">
+        <div class="tool-header">
+          <div class="back-ico" onclick="phGoBack()">‹</div>
+          <div class="tool-title" id="ph-tool-title">Outil</div>
+        </div>
+        <div class="tool-body" id="ph-tool-body"></div>
+      </div>
+
+      <!-- CROQUIS -->
+      <div class="screen" id="ph-croquis">
+        <div class="tool-header">
+          <div class="back-ico" onclick="phGoBack()">‹</div>
+          <div class="tool-title">✏️ Croquis</div>
+        </div>
+        <div class="croquis-toolbar">
+          <div class="color-dot active" style="background:#1E1E1E" onclick="setCrColor(this,'#1E1E1E')"></div>
+          <div class="color-dot" style="background:#D32F2F" onclick="setCrColor(this,'#D32F2F')"></div>
+          <div class="color-dot" style="background:#1565C0" onclick="setCrColor(this,'#1565C0')"></div>
+          <div class="color-dot" style="background:#2E7D32" onclick="setCrColor(this,'#2E7D32')"></div>
+          <div class="color-dot" style="background:#F5C400" onclick="setCrColor(this,'#F5C400')"></div>
+          <input type="range" class="size-slider" min="1" max="20" value="3" id="ph-cr-size">
+          <button class="croquis-btn danger" onclick="clearCanvas('ph-canvas')">🗑 Effacer</button>
+          <button class="croquis-btn save" onclick="saveCroquis('ph-canvas')">💾 Sauver</button>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="ph-canvas"></canvas>
+        </div>
+      </div>
+
+    </div><!-- /app-phone -->
+
+    <!-- MODAL -->
+    <div class="modal-bg" id="ph-modal" onclick="closeModal('ph-modal',event)">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Nouveau dossier</div>
+        <input class="modal-input" id="ph-client-input" placeholder="Nom du client…" type="text">
+        <input class="modal-input" id="ph-desc-input" placeholder="Description (optionnel)" type="text">
+        <button class="modal-confirm" onclick="phCreateDossier()">Créer →</button>
+      </div>
+    </div>
+
+    <input type="file" id="ph-plan-input" accept="image/*,application/pdf" style="display:none" onchange="handlePlanFile(this,'ph')">
+
+    <!-- MODAL AJOUTER OUTIL -->
+    <div class="modal-bg" id="ph-add-outil-modal" onclick="if(event.target===this)this.classList.remove('open')">
+      <div class="modal-sheet" style="max-height:80vh;overflow-y:auto">
+        <div class="modal-handle"></div>
+        <div class="modal-title">Ajouter / retirer un outil</div>
+        <div id="ph-add-outil-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px"></div>
+        <button class="modal-confirm" onclick="document.getElementById('ph-add-outil-modal').classList.remove('open')">Fermer</button>
+      </div>
+    </div>
+
+
+<script>
+// ══════════════════════════
+// SHARED STATE
+// ══════════════════════════
+let phPrevScreen = 'home';
+let phInDossier = false;
+let crColor = '#1E1E1E';
+
+// ══════════════════════════
+// PHONE NAV
+// ══════════════════════════
+function phGoBack() {
+  phScreen(phInDossier ? 'dossier' : 'home');
+}
+
+function phModal() {
+  document.getElementById('ph-modal').classList.add('open');
+  setTimeout(() => document.getElementById('ph-client-input').focus(), 100);
+}
+
+function closeModal(id, e) {
+  if (e.target === document.getElementById(id)) document.getElementById(id).classList.remove('open');
+}
+
+function phCreateDossier() {
+  const name = document.getElementById('ph-client-input').value.trim();
+  if (!name) return;
+  const desc = document.getElementById('ph-desc-input').value.trim();
+  phOpenDossier(name, desc || 'Nouveau chantier');
+  document.getElementById('ph-client-input').value = '';
+  document.getElementById('ph-desc-input').value = '';
+  document.getElementById('ph-modal').classList.remove('open');
+}
+
+
+// ══════════════════════════════════════════
+// PERSISTANCE — IndexedDB (pas de limite 5MB)
+// ══════════════════════════════════════════
+let currentDossierKey = null;
+let db = null;
+
+const STATUTS = [
+  { id:'prospect',  label:'1er RDV',   color:'#4A90E2' },
+  { id:'devis',     label:'Devis',     color:'#F5A623' },
+  { id:'en_cours',  label:'En cours',  color:'#7ED321' },
+  { id:'facture',   label:'Facturé',   color:'#9B59B6' },
+  { id:'termine',   label:'Terminé',   color:'#27AE60' },
+  { id:'annule',    label:'Annulé',    color:'#E74C3C' },
+];
+
+// Initialiser IndexedDB
+function initDB() {
+  return new Promise((resolve, reject) => {
+    if (db) { resolve(db); return; }
+    const req = indexedDB.open('SuiviChantier', 2);
+    req.onupgradeneeded = e => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('dossiers')) {
+        d.createObjectStore('dossiers', { keyPath: 'key' });
+      }
+    };
+    req.onsuccess = e => { db = e.target.result; resolve(db); };
+    req.onerror   = e => reject(e);
+  });
+}
+
+function getDossierKey(name) {
+  return 'dossier_' + name.replace(/\s+/g,'_').toLowerCase();
+}
+
+async function saveToDB(key, data) {
+  const d = await initDB();
+  return new Promise((resolve, reject) => {
+    const tx = d.transaction('dossiers', 'readwrite');
+    tx.objectStore('dossiers').put({ key, ...data });
+    tx.oncomplete = resolve;
+    tx.onerror = reject;
+  });
+}
+
+async function loadFromDB(key) {
+  const d = await initDB();
+  return new Promise((resolve) => {
+    const tx = d.transaction('dossiers', 'readonly');
+    const req = tx.objectStore('dossiers').get(key);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror   = () => resolve(null);
+  });
+}
+
+async function deleteFromDB(key) {
+  const d = await initDB();
+  return new Promise((resolve) => {
+    const tx = d.transaction('dossiers', 'readwrite');
+    tx.objectStore('dossiers').delete(key);
+    tx.oncomplete = resolve;
+    tx.onerror = resolve;
+  });
+}
+
+async function getAllFromDB() {
+  const d = await initDB();
+  return new Promise((resolve) => {
+    const tx = d.transaction('dossiers', 'readonly');
+    const req = tx.objectStore('dossiers').getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror   = () => resolve([]);
+  });
+}
+
+// Compresser une image base64
+function compressImage(src, maxW, quality) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const ratio = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width  = Math.round(img.width  * ratio);
+      canvas.height = Math.round(img.height * ratio);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => resolve(src);
+    img.src = src;
+  });
+}
+
+async function saveDossier() {
+  if (!currentDossierKey) return;
+  const btn    = document.getElementById('btn-save');
+  const feed   = document.getElementById('ph-feed');
+  const client = document.getElementById('ph-client').textContent;
+  const date   = document.getElementById('ph-date').textContent;
+  const statut = document.getElementById('ph-statut-val')?.dataset.statut || 'en_cours';
+  if (btn) { btn.textContent = '⏳'; btn.style.color = 'var(--jaune)'; }
+
+  try {
+    // Compresser toutes les images avant sauvegarde
+    const feedClone = feed.cloneNode(true);
+    const imgs = feedClone.querySelectorAll('img[src^="data:"]');
+    for (const img of imgs) {
+      img.src = await compressImage(img.src, 1200, 0.75);
+    }
+    await saveToDB(currentDossierKey, {
+      client, date, statut,
+      html: feedClone.innerHTML,
+      savedAt: new Date().toISOString()
+    });
+    if (btn) { btn.textContent='✓'; btn.style.color='#5CB85C'; setTimeout(()=>{btn.textContent='💾';btn.style.color='';},1500); }
+  } catch(e) {
+    console.error('Save error', e);
+    if (btn) { btn.textContent='⚠'; btn.style.color='#D32F2F'; setTimeout(()=>{btn.textContent='💾';btn.style.color='';},2500); }
+  }
+}
+
+function autoSave() {
+  // AutoSave léger sans images (pour créer l'entrée dans la DB)
+  if (!currentDossierKey) return;
+  const feed   = document.getElementById('ph-feed');
+  const client = document.getElementById('ph-client').textContent;
+  const date   = document.getElementById('ph-date').textContent;
+  const statut = document.getElementById('ph-statut-val')?.dataset.statut || 'en_cours';
+  const feedClone = feed.cloneNode(true);
+  feedClone.querySelectorAll('img[src^="data:"]').forEach(img => {
+    img.removeAttribute('src');
+    img.setAttribute('data-unsaved','1');
+    img.style.cssText = 'width:100%;min-height:48px;border-radius:8px;background:var(--anthracite3)';
+  });
+  saveToDB(currentDossierKey, {
+    client, date, statut,
+    html: feedClone.innerHTML,
+    savedAt: new Date().toISOString()
+  }).catch(()=>{});
+}
+
+async function phOpenDossier(name, desc) {
+  const key = getDossierKey(name);
+  currentDossierKey = key;
+  const saved = await loadFromDB(key);
+  document.getElementById('ph-client').textContent = saved ? saved.client : name;
+  document.getElementById('ph-date').textContent   = saved ? saved.date : new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' · '+desc;
+  setStatut(saved?.statut || 'en_cours');
+  const feedEl = document.getElementById('ph-feed');
+  feedEl.innerHTML = saved?.html || '';
+  if (!saved) autoSave();
+  phInDossier = true;
+  buildSidebar();
+  phScreen('dossier');
+}
+
+// ── Statut du dossier ──
+function setStatut(id) {
+  const s = STATUTS.find(x=>x.id===id) || STATUTS[0];
+  const el = document.getElementById('ph-statut-val');
+  if (!el) return;
+  el.textContent = s.label;
+  el.dataset.statut = s.id;
+  el.style.background = s.color + '22';
+  el.style.color = s.color;
+  el.style.borderColor = s.color + '55';
+}
+
+function cycleStatut() {
+  const el = document.getElementById('ph-statut-val');
+  if (!el) return;
+  const cur = el.dataset.statut || 'en_cours';
+  const idx = STATUTS.findIndex(s=>s.id===cur);
+  const next = STATUTS[(idx+1) % STATUTS.length];
+  setStatut(next.id);
+  autoSave();
+}
+
+// ── Supprimer un dossier ──
+async function deleteDossier(key, clientName) {
+  if (!confirm(`Supprimer le dossier "${clientName}" ?`)) return;
+  await deleteFromDB(key);
+  buildDossiersGrid();
+}
+
+
+
+
+function phSend() {
+  const input = document.getElementById('ph-note');
+  const val = input.value.trim();
+  if (!val) return;
+  phAddFeed('📝', 'Note', val);
+  input.value = '';
+}
+
+function phAddFeed(icon, type, content) {
+  const feed = document.getElementById('ph-feed');
+  const now = new Date();
+  const t = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  const el = document.createElement('div');
+  el.className = 'feed-item';
+  el.innerHTML = `<div class="fi-type">${icon} ${type}</div><div class="fi-content">${content}</div><div class="fi-time">${t}</div>`;
+  feed.appendChild(el);
+  feed.scrollTop = feed.scrollHeight;
+  autoSave();
+}
+
+// ── Vraie caméra Capacitor ──
+async function phAddPhoto() {
+  try {
+    const { Camera, CameraResultType, CameraSource } = Capacitor.Plugins;
+    const image = await Camera.getPhoto({
+      quality: 80,
+      allowEditing: false,
+      resultType: CameraResultType.DataUrl,
+      source: CameraSource.Camera
+    });
+    const feed = document.getElementById('ph-feed');
+    const t = new Date().getHours() + ':' + String(new Date().getMinutes()).padStart(2,'0');
+    const el = document.createElement('div');
+    el.className = 'feed-item';
+    el.innerHTML = `<div class="fi-type">📷 Photo</div><div class="fi-content"><img src="${image.dataUrl}" style="width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--border)" alt="Photo chantier"></div><div class="fi-time">${t}</div>`;
+    feed.appendChild(el);
+    feed.scrollTop = feed.scrollHeight;
+  } catch(e) {
+    // Annulé par l'utilisateur ou web fallback
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = 'image/*'; input.capture = 'environment';
+    input.onchange = ev => {
+      const file = ev.target.files[0]; if(!file) return;
+      const reader = new FileReader();
+      reader.onload = e2 => {
+        const feed = document.getElementById('ph-feed');
+        const t = new Date().getHours() + ':' + String(new Date().getMinutes()).padStart(2,'0');
+        const el = document.createElement('div');
+        el.className = 'feed-item';
+        el.innerHTML = `<div class="fi-type">📷 Photo</div><div class="fi-content"><img src="${e2.target.result}" style="width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--border)" alt="Photo"></div><div class="fi-time">${t}</div>`;
+        feed.appendChild(el); feed.scrollTop = feed.scrollHeight;
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+}
+
+// ── Export PDF réel via Share Capacitor ──
+async function exportDossierPDF() {
+  const clientName = document.getElementById('ph-client').textContent;
+  const clientDate = document.getElementById('ph-date').textContent;
+  const feedItems = document.querySelectorAll('#ph-feed .feed-item');
+
+  // ── Construire un HTML propre et lisible ──
+  let itemsHTML = '';
+  feedItems.forEach(item => {
+    const type    = item.querySelector('.fi-type')?.textContent || '';
+    const time    = item.querySelector('.fi-time')?.textContent || '';
+    const content = item.querySelector('.fi-content')?.innerHTML || '';
+
+    // L'image est déjà dans fi-content (photo ou croquis) — pas besoin de chercher img séparément
+    const bodyHTML = content
+      ? `<div style="margin-top:6px;color:#1A1A1A;line-height:1.6;font-family:Arial,sans-serif">${content}</div>`
+      : '';
+
+    itemsHTML += `
+      <div style="background:#FFFFFF;border:1px solid #E0D8CC;border-radius:10px;padding:14px 16px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#C49A00">${type}</span>
+          <span style="font-size:11px;color:#8A7A6A">${time}</span>
+        </div>
+        ${bodyHTML}
+      </div>`;
+  });
+
+  const html = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dossier ${clientName}</title>
+</head>
+<body style="margin:0;padding:0;background:#F4F1EC;font-family:Arial,sans-serif">
+<div style="max-width:680px;margin:0 auto;padding:24px 16px">
+  <div style="background:#1E1E1E;border-radius:14px;padding:24px;margin-bottom:20px">
+    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:#8A8070;margin-bottom:6px">Suivi Chantier &amp; Outils</div>
+    <div style="font-size:26px;font-weight:700;color:#FFFFFF;margin-bottom:4px">${clientName}</div>
+    <div style="font-size:13px;color:#B0A090">${clientDate}</div>
+  </div>
+  ${itemsHTML}
+  <div style="text-align:center;margin-top:24px;padding-top:16px;border-top:1px solid #C8C0B4">
+    <div style="font-size:11px;color:#8A8070">Généré par <strong>Suivi Chantier &amp; Outils</strong> · ${new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}</div>
+  </div>
+</div>
+</body>
+</html>`;
+
+  try {
+    const { Filesystem, Share } = Capacitor.Plugins;
+    const fileName = `dossier-${clientName.replace(/\s+/g,'_')}.html`;
+
+    // Écriture en texte direct (pas base64)
+    await Filesystem.writeFile({
+      path: fileName,
+      data: html,
+      directory: 'CACHE',
+      encoding: 'utf8'
+    });
+
+    const uriResult = await Filesystem.getUri({
+      path: fileName,
+      directory: 'CACHE'
+    });
+
+    await Share.share({
+      title: `Dossier ${clientName}`,
+      url: uriResult.uri,
+      dialogTitle: `Partager le dossier ${clientName}`
+    });
+
+  } catch(e) {
+    console.error('Export error:', e);
+    // Fallback web
+    const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dossier-${clientName.replace(/\s+/g,'-')}.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+}
+
+function phTool(id) {
+  phPrevScreen = phInDossier ? 'dossier' : 'home';
+  const cfg = getToolConfig(id, 'ph');
+  document.getElementById('ph-tool-title').textContent = cfg.title;
+  document.getElementById('ph-tool-body').innerHTML = cfg.html;
+  // Masquer les boutons "Enregistrer dans le dossier" si on vient de l'accueil
+  if (!phInDossier) {
+    document.querySelectorAll('.save-to-dossier').forEach(btn => btn.style.display = 'none');
+  }
+  phScreen('tool');
+}
+
+// ══════════════════════════
+// TABLET NAV
+// ══════════════════════════
+// ══════════════════════════
+// TOOL CONFIGS
+// ══════════════════════════
+function getToolConfig(id, prefix) {
+  const p = prefix;
+  const tools = {
+    beton: {
+      title: '🪣 Volume béton',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Dalle / Fondations</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-bl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-bw" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Épaisseur (cm)</div><input class="field-input" id="${p}-be" type="number" placeholder="15" step="1"></div>
+          <button class="calc-go" onclick="calcBeton('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-br">
+          <div class="result-main-label">Volume total</div>
+          <div class="result-main-val" id="${p}-bvol">—<span class="result-main-unit">m³</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Sacs 35kg</div><div class="rg-val" id="${p}-bsacs">—</div></div>
+            <div class="rg-item"><div class="rg-label">Ciment (kg)</div><div class="rg-val" id="${p}-bciment">—</div></div>
+            <div class="rg-item"><div class="rg-label">Sable (t)</div><div class="rg-val" id="${p}-bsable">—</div></div>
+            <div class="rg-item"><div class="rg-label">Gravier (t)</div><div class="rg-val" id="${p}-bgravier">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-bsave" style="display:none" onclick="saveResult('${p}','beton')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+    parpaing: {
+      title: '🧱 Parpaings & mortier',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surface du mur</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-pl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Hauteur (m)</div><input class="field-input" id="${p}-ph" type="number" placeholder="0.00" step="0.1"></div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Déduction ouvertures</div>
+          <div class="field-row"><div class="field-label">Nb portes</div><input class="field-input" id="${p}-pnbp" type="number" placeholder="0" step="1"></div>
+          <div class="field-row"><div class="field-label">Nb fenêtres</div><input class="field-input" id="${p}-pnbf" type="number" placeholder="0" step="1"></div>
+          <button class="calc-go" onclick="calcParpaing('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-pr">
+          <div class="result-main-label">Parpaings 20×20×50cm</div>
+          <div class="result-main-val" id="${p}-pnb">—<span class="result-main-unit">u</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">+10% casse</div><div class="rg-val" id="${p}-pchute">—</div></div>
+            <div class="rg-item"><div class="rg-label">Surface nette (m²)</div><div class="rg-val" id="${p}-psurf">—</div></div>
+            <div class="rg-item"><div class="rg-label">Mortier (sacs)</div><div class="rg-val" id="${p}-pmortier">—</div></div>
+            <div class="rg-item"><div class="rg-label">Palettes (~80u)</div><div class="rg-val" id="${p}-ppalettes">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-psave" style="display:none" onclick="saveResult('${p}','parpaing')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+    surface: {
+      title: '📐 Surface & périmètre',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Rectangle</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-sl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-sw" type="number" placeholder="0.00" step="0.1"></div>
+          <button class="calc-go" onclick="calcSurface('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-sr">
+          <div class="result-main-label">Surface</div>
+          <div class="result-main-val" id="${p}-ssurf">—<span class="result-main-unit">m²</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Périmètre (m)</div><div class="rg-val" id="${p}-speri">—</div></div>
+            <div class="rg-item"><div class="rg-label">Diagonale (m)</div><div class="rg-val" id="${p}-sdiag">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-ssave" style="display:none" onclick="saveResult('${p}','surface')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+    enduit: {
+      title: '🪣 Enduit',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surface à enduire</div>
+          <div class="field-row"><div class="field-label">Surface (m²)</div><input class="field-input" id="${p}-el" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Épaisseur (mm)</div><input class="field-input" id="${p}-ee" type="number" value="15" step="1"></div>
+          <button class="calc-go" onclick="calcEnduit('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-er">
+          <div class="result-main-label">Sacs enduit 30kg</div>
+          <div class="result-main-val" id="${p}-esacs">—<span class="result-main-unit">sacs</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Volume (m³)</div><div class="rg-val" id="${p}-evol">—</div></div>
+            <div class="rg-item"><div class="rg-label">Poids total (kg)</div><div class="rg-val" id="${p}-epoids">—</div></div>
+          </div>
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);margin-bottom:6px">Couleur choisie par le client</div>
+            <input type="text" id="${p}-ecouleur" placeholder="Ex: Blanc cassé RAL 9001, Sable…"
+              style="width:100%;background:var(--anthracite3);border:1px solid var(--border);border-radius:7px;padding:9px 12px;font-family:'Noto Sans',sans-serif;font-size:14px;color:var(--text);outline:none;transition:border-color 0.15s"
+              onfocus="this.style.borderColor='var(--jaune)'" onblur="this.style.borderColor='var(--border)'">
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-esave" style="display:none" onclick="saveResult('${p}','enduit')">💾 Enregistrer dans le dossier</button>
+        <div class="calc-block">
+          <div class="calc-block-title">🧮 Calculatrice — saisir la surface</div>
+          <div style="background:var(--anthracite3);border:1px solid var(--border);border-radius:8px;padding:12px 14px;font-family:'Rajdhani',sans-serif;font-size:22px;font-weight:700;color:var(--jaune);text-align:right;min-height:44px;margin-bottom:10px;letter-spacing:1px" id="${p}-calc-screen">0</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px">
+            <button class="calc-key" onclick="calcKey('${p}','7')">7</button>
+            <button class="calc-key" onclick="calcKey('${p}','8')">8</button>
+            <button class="calc-key" onclick="calcKey('${p}','9')">9</button>
+            <button class="calc-key calc-key-op" onclick="calcKey('${p}','/')">÷</button>
+            <button class="calc-key" onclick="calcKey('${p}','4')">4</button>
+            <button class="calc-key" onclick="calcKey('${p}','5')">5</button>
+            <button class="calc-key" onclick="calcKey('${p}','6')">6</button>
+            <button class="calc-key calc-key-op" onclick="calcKey('${p}','*')">×</button>
+            <button class="calc-key" onclick="calcKey('${p}','1')">1</button>
+            <button class="calc-key" onclick="calcKey('${p}','2')">2</button>
+            <button class="calc-key" onclick="calcKey('${p}','3')">3</button>
+            <button class="calc-key calc-key-op" onclick="calcKey('${p}','-')">−</button>
+            <button class="calc-key" onclick="calcKey('${p}','0')">0</button>
+            <button class="calc-key" onclick="calcKey('${p}','.')">.</button>
+            <button class="calc-key calc-key-op" onclick="calcKey('${p}','=')"><strong>=</strong></button>
+            <button class="calc-key calc-key-op" onclick="calcKey('${p}','+')">+</button>
+            <button class="calc-key calc-key-danger" style="grid-column:span 2" onclick="calcKey('${p}','C')">C</button>
+            <button class="calc-key calc-key-inject" style="grid-column:span 2" onclick="calcInject('${p}')">→ Surface</button>
+          </div>
+        </div>
+      `
+    },
+    semelle: {
+      title: '⬜ Semelle filante',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Dimensions</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-sfl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-sfw" type="number" placeholder="0.40" step="0.05"></div>
+          <div class="field-row"><div class="field-label">Hauteur (m)</div><input class="field-input" id="${p}-sfh" type="number" placeholder="0.20" step="0.05"></div>
+          <button class="calc-go" onclick="calcSemelle('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-sfr">
+          <div class="result-main-label">Volume béton</div>
+          <div class="result-main-val" id="${p}-sfvol">—<span class="result-main-unit">m³</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Sacs 35kg</div><div class="rg-val" id="${p}-sfsacs">—</div></div>
+            <div class="rg-item"><div class="rg-label">Ciment (kg)</div><div class="rg-val" id="${p}-sfciment">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-sfsave" style="display:none" onclick="saveResult('${p}','semelle')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+    niveau: {
+      title: '🫧 Niveau à bulle',
+      html: `
+        <div class="calc-block" style="text-align:center;padding:30px 20px">
+          <div class="calc-block-title">Simulation</div>
+          <div style="width:100%;max-width:260px;height:60px;background:var(--anthracite3);border-radius:30px;margin:16px auto;border:2px solid var(--border);position:relative;overflow:hidden">
+            <div style="position:absolute;top:50%;transform:translateY(-50%);left:0;right:0;height:2px;background:var(--border)"></div>
+            <div id="${p}-bubble" style="width:44px;height:44px;background:rgba(245,196,0,0.2);border:2px solid var(--jaune);border-radius:50%;position:absolute;top:50%;transform:translate(-50%,-50%);left:50%;transition:left 0.3s"></div>
+          </div>
+          <div id="${p}-nval" style="font-family:'Rajdhani',sans-serif;font-size:52px;font-weight:700;color:var(--jaune)">0.0°</div>
+          <input type="range" min="-15" max="15" value="0" style="width:80%;accent-color:var(--jaune);margin-top:16px"
+            oninput="simNiveau('${p}',this.value)">
+          <div style="color:var(--text-muted);font-size:12px;margin-top:8px">Posez l'appareil sur la surface</div>
+        </div>
+      `
+    },
+    angle: {
+      title: 'Rapporteur d\'angle',
+      html: `
+        <div class="calc-block" style="text-align:center;padding:24px">
+          <div class="calc-block-title">Angle mesuré</div>
+          <svg viewBox="0 0 200 160" style="width:200px;height:160px;margin:0 auto;display:block">
+            <!-- demi-cercle rapporteur -->
+            <path d="M 20 130 A 80 80 0 0 1 180 130" fill="rgba(245,196,0,0.06)" stroke="#F5C400" stroke-width="2.5"/>
+            <!-- base -->
+            <line x1="20" y1="130" x2="180" y2="130" stroke="#F5C400" stroke-width="2"/>
+            <!-- graduations tous les 30° -->
+            <line x1="100" y1="50" x2="100" y2="60" stroke="#F5C400" stroke-width="1.5"/>
+            <line x1="31" y1="90" x2="38" y2="96" stroke="#F5C400" stroke-width="1.2"/>
+            <line x1="169" y1="90" x2="162" y2="96" stroke="#F5C400" stroke-width="1.2"/>
+            <line x1="58" y1="57" x2="63" y2="64" stroke="#F5C400" stroke-width="1.2"/>
+            <line x1="142" y1="57" x2="137" y2="64" stroke="#F5C400" stroke-width="1.2"/>
+            <!-- labels -->
+            <text x="100" y="46" text-anchor="middle" fill="#8A8070" font-size="10">90°</text>
+            <text x="22" y="88" text-anchor="middle" fill="#8A8070" font-size="10">180°</text>
+            <text x="178" y="88" text-anchor="middle" fill="#8A8070" font-size="10">0°</text>
+            <!-- aiguille mobile -->
+            <line x1="100" y1="130" x2="180" y2="130" stroke="#F5C400" stroke-width="3" stroke-linecap="round" id="${p}-aline" transform-origin="100 130"/>
+            <!-- pivot -->
+            <circle cx="100" cy="130" r="5" fill="#F5C400"/>
+            <circle cx="100" cy="130" r="2" fill="var(--anthracite)"/>
+          </svg>
+          <div id="${p}-aval" style="font-family:'Rajdhani',sans-serif;font-size:56px;font-weight:700;color:var(--jaune);line-height:1;margin-top:8px">0°</div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Simulation</div>
+          <input type="range" min="0" max="180" value="0" style="width:100%;accent-color:var(--jaune)"
+            oninput="simAngle('${p}',this.value)">
+        </div>
+      `
+    },
+    conv: {
+      title: '🔄 Convertisseur',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surfaces</div>
+          <div class="field-row"><div class="field-label">Valeur (m²)</div><input class="field-input" id="${p}-cm2" type="number" placeholder="0" oninput="conv('${p}','m2')"></div>
+          <div style="text-align:center;color:var(--jaune);font-size:20px;margin:4px 0">⇅</div>
+          <div class="field-row"><div class="field-label">Valeur (cm²)</div><input class="field-input" id="${p}-ccm2" type="number" placeholder="0" oninput="conv('${p}','cm2')"></div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Masses</div>
+          <div class="field-row"><div class="field-label">Valeur (kg)</div><input class="field-input" id="${p}-ckg" type="number" placeholder="0" oninput="conv('${p}','kg')"></div>
+          <div style="text-align:center;color:var(--jaune);font-size:20px;margin:4px 0">⇅</div>
+          <div class="field-row"><div class="field-label">Valeur (tonne)</div><input class="field-input" id="${p}-ct" type="number" placeholder="0" oninput="conv('${p}','t')"></div>
+        </div>
+      `
+    },
+
+    // ════════════════════════════
+    // CARRELEUR
+    // ════════════════════════════
+    carrelage: {
+      title: '🔲 Carrelage',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surface à carreler</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-carl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-carw" type="number" placeholder="0.00" step="0.1"></div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Format du carreau</div>
+          <div class="field-row"><div class="field-label">Longueur (cm)</div><input class="field-input" id="${p}-cartl" type="number" placeholder="60" step="1"></div>
+          <div class="field-row"><div class="field-label">Largeur (cm)</div><input class="field-input" id="${p}-cartw" type="number" placeholder="60" step="1"></div>
+          <div class="field-row">
+            <div class="field-label">Type de pose</div>
+            <select id="${p}-carpose" class="field-input" style="font-size:13px">
+              <option value="10">Droite (+10%)</option>
+              <option value="12">Décalée (+12%)</option>
+              <option value="20">Diagonale (+20%)</option>
+              <option value="25">Opus incertum (+25%)</option>
+            </select>
+          </div>
+          <button class="calc-go" onclick="calcCarrelage('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-carr">
+          <div class="result-main-label">Carreaux nécessaires</div>
+          <div class="result-main-val" id="${p}-carnb">—<span class="result-main-unit">u</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Surface nette (m²)</div><div class="rg-val" id="${p}-carsurf">—</div></div>
+            <div class="rg-item"><div class="rg-label">Chutes incluses</div><div class="rg-val" id="${p}-carpct">—</div></div>
+            <div class="rg-item"><div class="rg-label">Colle (sacs 25kg)</div><div class="rg-val" id="${p}-carcolle">—</div></div>
+            <div class="rg-item"><div class="rg-label">Joint (sacs 5kg)</div><div class="rg-val" id="${p}-carjoint">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-carsave" style="display:none" onclick="saveResult('${p}','carrelage')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    plinthe: {
+      title: '📏 Plinthes',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Périmètre de la pièce</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-pll" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-plw" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Nb de portes</div><input class="field-input" id="${p}-plp" type="number" placeholder="1" step="1"></div>
+          <button class="calc-go" onclick="calcPlinthe('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-plr">
+          <div class="result-main-label">Longueur plinthes</div>
+          <div class="result-main-val" id="${p}-plval">—<span class="result-main-unit">ml</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Périmètre brut (m)</div><div class="rg-val" id="${p}-plperi">—</div></div>
+            <div class="rg-item"><div class="rg-label">Avec chutes +7%</div><div class="rg-val" id="${p}-plchute">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-plsave" style="display:none" onclick="saveResult('${p}','plinthe')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // PLOMBIER
+    // ════════════════════════════
+    tuyauterie: {
+      title: '🔧 Métré tuyauterie',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Réseau eau froide (EF)</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-tef" type="number" placeholder="0" step="0.5"></div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Réseau eau chaude (EC)</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-tec" type="number" placeholder="0" step="0.5"></div>
+        </div>
+        <div class="calc-block">
+          <div class="calc-block-title">Réseau évacuation (EU)</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-teu" type="number" placeholder="0" step="0.5"></div>
+          <button class="calc-go" onclick="calcTuyauterie('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-tyr">
+          <div class="result-main-label">Total linéaire</div>
+          <div class="result-main-val" id="${p}-tytot">—<span class="result-main-unit">ml</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">EF (m)</div><div class="rg-val" id="${p}-tyef">—</div></div>
+            <div class="rg-item"><div class="rg-label">EC (m)</div><div class="rg-val" id="${p}-tyec">—</div></div>
+            <div class="rg-item"><div class="rg-label">EU (m)</div><div class="rg-val" id="${p}-tyeu">—</div></div>
+            <div class="rg-item"><div class="rg-label">Coudes estimés</div><div class="rg-val" id="${p}-tycoude">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-tysave" style="display:none" onclick="saveResult('${p}','tuyauterie')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    pente_ecoulement: {
+      title: '📉 Pente écoulement',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Calcul de dénivelé</div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-pel" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row">
+            <div class="field-label">Pente (%)</div>
+            <select id="${p}-pepct" class="field-input" style="font-size:13px">
+              <option value="1">1% (min. EU)</option>
+              <option value="2" selected>2% (standard)</option>
+              <option value="3">3% (recommandé)</option>
+              <option value="4">4% (EU chargées)</option>
+            </select>
+          </div>
+          <button class="calc-go" onclick="calcPente('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-per">
+          <div class="result-main-label">Dénivelé nécessaire</div>
+          <div class="result-main-val" id="${p}-peval">—<span class="result-main-unit">cm</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Longueur (m)</div><div class="rg-val" id="${p}-pelong">—</div></div>
+            <div class="rg-item"><div class="rg-label">Pente choisie</div><div class="rg-val" id="${p}-pepente">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-pesave" style="display:none" onclick="saveResult('${p}','pente_ecoulement')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // ÉLECTRICIEN
+    // ════════════════════════════
+    section_cable: {
+      title: '⚡ Section de câble',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Paramètres du circuit</div>
+          <div class="field-row"><div class="field-label">Puissance (W)</div><input class="field-input" id="${p}-scw" type="number" placeholder="2000" step="100"></div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-scl" type="number" placeholder="10" step="1"></div>
+          <div class="field-row">
+            <div class="field-label">Type réseau</div>
+            <select id="${p}-sctype" class="field-input" style="font-size:13px">
+              <option value="230">Monophasé 230V</option>
+              <option value="400">Triphasé 400V</option>
+            </select>
+          </div>
+          <button class="calc-go" onclick="calcSection('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-scr">
+          <div class="result-main-label">Section recommandée</div>
+          <div class="result-main-val" id="${p}-scval">—<span class="result-main-unit">mm²</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Intensité (A)</div><div class="rg-val" id="${p}-scamp">—</div></div>
+            <div class="rg-item"><div class="rg-label">Disjoncteur</div><div class="rg-val" id="${p}-scdisj">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-scsave" style="display:none" onclick="saveResult('${p}','section_cable')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    puissance_elec: {
+      title: '🔌 Puissance & disjoncteur',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Circuits du logement</div>
+          <div class="field-row"><div class="field-label">Éclairage (W)</div><input class="field-input" id="${p}-pee" type="number" placeholder="500" step="100"></div>
+          <div class="field-row"><div class="field-label">Prises (W)</div><input class="field-input" id="${p}-pep" type="number" placeholder="3000" step="100"></div>
+          <div class="field-row"><div class="field-label">Cuisine (W)</div><input class="field-input" id="${p}-pec" type="number" placeholder="5000" step="100"></div>
+          <div class="field-row"><div class="field-label">Chauffage (W)</div><input class="field-input" id="${p}-pech" type="number" placeholder="4000" step="100"></div>
+          <button class="calc-go" onclick="calcPuissance('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-per2">
+          <div class="result-main-label">Puissance totale</div>
+          <div class="result-main-val" id="${p}-petot">—<span class="result-main-unit">kW</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Intensité totale (A)</div><div class="rg-val" id="${p}-peamp">—</div></div>
+            <div class="rg-item"><div class="rg-label">Disjoncteur général</div><div class="rg-val" id="${p}-pedisj">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-pesave2" style="display:none" onclick="saveResult('${p}','puissance_elec')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // CHAUFFAGISTE
+    // ════════════════════════════
+    deperdition: {
+      title: '🌡️ Déperdition thermique',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Caractéristiques de la pièce</div>
+          <div class="field-row"><div class="field-label">Surface (m²)</div><input class="field-input" id="${p}-dps" type="number" placeholder="20" step="1"></div>
+          <div class="field-row"><div class="field-label">Hauteur (m)</div><input class="field-input" id="${p}-dph" type="number" placeholder="2.50" step="0.1"></div>
+          <div class="field-row">
+            <div class="field-label">Isolation</div>
+            <select id="${p}-dpiso" class="field-input" style="font-size:13px">
+              <option value="100">Mauvaise (100 W/m³)</option>
+              <option value="60" selected>Moyenne (60 W/m³)</option>
+              <option value="40">Bonne (40 W/m³)</option>
+              <option value="25">RT2012 (25 W/m³)</option>
+            </select>
+          </div>
+          <button class="calc-go" onclick="calcDeperdition('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-dpr">
+          <div class="result-main-label">Puissance radiateur</div>
+          <div class="result-main-val" id="${p}-dpval">—<span class="result-main-unit">W</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Volume (m³)</div><div class="rg-val" id="${p}-dpvol">—</div></div>
+            <div class="rg-item"><div class="rg-label">En kW</div><div class="rg-val" id="${p}-dpkw">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-dpsave" style="display:none" onclick="saveResult('${p}','deperdition')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // PEINTRE
+    // ════════════════════════════
+    peinture: {
+      title: '🎨 Quantité peinture',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surface à peindre</div>
+          <div class="field-row"><div class="field-label">Surface (m²)</div><input class="field-input" id="${p}-pnts" type="number" placeholder="0.00" step="0.5"></div>
+          <div class="field-row"><div class="field-label">Nb de couches</div><input class="field-input" id="${p}-pntc" type="number" placeholder="2" step="1"></div>
+          <div class="field-row">
+            <div class="field-label">Rendement</div>
+            <select id="${p}-pntr" class="field-input" style="font-size:13px">
+              <option value="8">8 m²/L (mur rugueux)</option>
+              <option value="10" selected>10 m²/L (standard)</option>
+              <option value="12">12 m²/L (lisse)</option>
+            </select>
+          </div>
+          <button class="calc-go" onclick="calcPeinture('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-pntr2">
+          <div class="result-main-label">Peinture nécessaire</div>
+          <div class="result-main-val" id="${p}-pntval">—<span class="result-main-unit">L</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Bidons 5L</div><div class="rg-val" id="${p}-pnt5">—</div></div>
+            <div class="rg-item"><div class="rg-label">Bidons 10L</div><div class="rg-val" id="${p}-pnt10">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-pntsave" style="display:none" onclick="saveResult('${p}','peinture')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // CHARPENTIER
+    // ════════════════════════════
+    pente_toit: {
+      title: '🏠 Pente de toit',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Dimensions toiture</div>
+          <div class="field-row"><div class="field-label">Largeur (m)</div><input class="field-input" id="${p}-ptl" type="number" placeholder="0.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Pente (%)</div><input class="field-input" id="${p}-ptp" type="number" placeholder="30" step="1"></div>
+          <button class="calc-go" onclick="calcPenteToit('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-ptr">
+          <div class="result-main-label">Longueur rampant</div>
+          <div class="result-main-val" id="${p}-ptval">—<span class="result-main-unit">m</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Hauteur faîtage</div><div class="rg-val" id="${p}-pthaut">—</div></div>
+            <div class="rg-item"><div class="rg-label">Pente en degrés</div><div class="rg-val" id="${p}-ptdeg">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-ptsave" style="display:none" onclick="saveResult('${p}','pente_toit')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    volume_bois: {
+      title: '🪵 Volume de bois',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Section de la pièce</div>
+          <div class="field-row"><div class="field-label">Largeur (mm)</div><input class="field-input" id="${p}-vba" type="number" placeholder="100" step="5"></div>
+          <div class="field-row"><div class="field-label">Hauteur (mm)</div><input class="field-input" id="${p}-vbb" type="number" placeholder="200" step="5"></div>
+          <div class="field-row"><div class="field-label">Longueur (m)</div><input class="field-input" id="${p}-vbl" type="number" placeholder="5.00" step="0.1"></div>
+          <div class="field-row"><div class="field-label">Nb de pièces</div><input class="field-input" id="${p}-vbn" type="number" placeholder="1" step="1"></div>
+          <button class="calc-go" onclick="calcBois('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-vbr">
+          <div class="result-main-label">Volume total</div>
+          <div class="result-main-val" id="${p}-vbval">—<span class="result-main-unit">m³</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Par pièce (m³)</div><div class="rg-val" id="${p}-vbunit">—</div></div>
+            <div class="rg-item"><div class="rg-label">Poids estimé (kg)</div><div class="rg-val" id="${p}-vbpoids">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-vbsave" style="display:none" onclick="saveResult('${p}','volume_bois')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // MENUISIER
+    // ════════════════════════════
+    escalier: {
+      title: '🚶 Calcul escalier',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Hauteur à franchir</div>
+          <div class="field-row"><div class="field-label">Hauteur (cm)</div><input class="field-input" id="${p}-esh" type="number" placeholder="280" step="1"></div>
+          <div class="field-row"><div class="field-label">Longueur dispo (cm)</div><input class="field-input" id="${p}-esl" type="number" placeholder="300" step="1"></div>
+          <button class="calc-go" onclick="calcEscalier('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-esr">
+          <div class="result-main-label">Nombre de marches</div>
+          <div class="result-main-val" id="${p}-esnb">—<span class="result-main-unit">m.</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Hauteur marche (cm)</div><div class="rg-val" id="${p}-eshm">—</div></div>
+            <div class="rg-item"><div class="rg-label">Giron (cm)</div><div class="rg-val" id="${p}-esgiron">—</div></div>
+            <div class="rg-item"><div class="rg-label">Vérif. Blondel</div><div class="rg-val" id="${p}-esblondel">—</div></div>
+            <div class="rg-item"><div class="rg-label">Longueur réelle (cm)</div><div class="rg-val" id="${p}-eslong">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-essave" style="display:none" onclick="saveResult('${p}','escalier')">💾 Enregistrer dans le dossier</button>
+      `
+    },
+
+    // ════════════════════════════
+    // PLAQUISTE
+    // ════════════════════════════
+    placo: {
+      title: '🏗️ Plaques de plâtre',
+      html: `
+        <div class="calc-block">
+          <div class="calc-block-title">Surface à plaquer</div>
+          <div class="field-row"><div class="field-label">Surface (m²)</div><input class="field-input" id="${p}-plqs" type="number" placeholder="0.00" step="0.5"></div>
+          <div class="field-row">
+            <div class="field-label">Format plaque</div>
+            <select id="${p}-plqformat" class="field-input" style="font-size:13px">
+              <option value="2.5">250×120 cm (3 m²)</option>
+              <option value="2" selected>200×120 cm (2,4 m²)</option>
+              <option value="1.44">120×120 cm (1,44 m²)</option>
+            </select>
+          </div>
+          <div class="field-row"><div class="field-label">Entraxe rails (cm)</div><input class="field-input" id="${p}-plqe" type="number" placeholder="60" step="5"></div>
+          <button class="calc-go" onclick="calcPlaco('${p}')">Calculer →</button>
+        </div>
+        <div class="result-block" id="${p}-plqr">
+          <div class="result-main-label">Plaques nécessaires</div>
+          <div class="result-main-val" id="${p}-plqnb">—<span class="result-main-unit">u</span></div>
+          <div class="result-grid">
+            <div class="rg-item"><div class="rg-label">Avec chutes +10%</div><div class="rg-val" id="${p}-plqchute">—</div></div>
+            <div class="rg-item"><div class="rg-label">Rails (ml)</div><div class="rg-val" id="${p}-plqrail">—</div></div>
+            <div class="rg-item"><div class="rg-label">Vis (boîte 500)</div><div class="rg-val" id="${p}-plqvis">—</div></div>
+          </div>
+        </div>
+        <button class="save-to-dossier" id="${p}-plqsave" style="display:none" onclick="saveResult('${p}','placo')">💾 Enregistrer dans le dossier</button>
+      `
+    }
+  };
+  return tools[id] || { title:'Outil', html:'' };
+}
+
+// ══════════════════════════
+// CALCULS
+// ══════════════════════════
+function calcBeton(p) {
+  const l = +document.getElementById(`${p}-bl`).value||0;
+  const w = +document.getElementById(`${p}-bw`).value||0;
+  const eCm = +document.getElementById(`${p}-be`).value||0;
+  if (!l||!w||!eCm) return;
+  const e = eCm / 100; // cm → m
+  const vol = l*w*e;
+  document.getElementById(`${p}-bvol`).innerHTML = vol.toFixed(2)+'<span class="result-main-unit">m³</span>';
+  document.getElementById(`${p}-bsacs`).textContent = Math.ceil(vol/0.035);
+  document.getElementById(`${p}-bciment`).textContent = Math.ceil(vol*350)+' kg';
+  document.getElementById(`${p}-bsable`).textContent = (vol*0.5).toFixed(2)+' t';
+  document.getElementById(`${p}-bgravier`).textContent = (vol*0.8).toFixed(2)+' t';
+  document.getElementById(`${p}-br`).classList.add('show');
+  document.getElementById(`${p}-bsave`).style.display='flex';
+}
+
+function calcParpaing(p) {
+  const l = +document.getElementById(`${p}-pl`).value||0;
+  const h = +document.getElementById(`${p}-ph`).value||0;
+  const nbp = +document.getElementById(`${p}-pnbp`).value||0;
+  const nbf = +document.getElementById(`${p}-pnbf`).value||0;
+  if (!l||!h) return;
+  const brut = l*h;
+  const ouvertures = nbp*(0.9*2.1) + nbf*(1.2*1.2);
+  const net = Math.max(brut - ouvertures, 0);
+  const nb = Math.ceil(net * 10);
+  document.getElementById(`${p}-pnb`).innerHTML = nb+'<span class="result-main-unit">u</span>';
+  document.getElementById(`${p}-pchute`).textContent = Math.ceil(nb*1.1);
+  document.getElementById(`${p}-psurf`).textContent = net.toFixed(2)+' m²';
+  document.getElementById(`${p}-pmortier`).textContent = Math.ceil(net*20/25)+' sacs';
+  document.getElementById(`${p}-ppalettes`).textContent = Math.ceil(nb*1.1/80);
+  document.getElementById(`${p}-pr`).classList.add('show');
+  document.getElementById(`${p}-psave`).style.display='flex';
+}
+
+function calcSurface(p) {
+  const l = +document.getElementById(`${p}-sl`).value||0;
+  const w = +document.getElementById(`${p}-sw`).value||0;
+  if (!l||!w) return;
+  document.getElementById(`${p}-ssurf`).innerHTML = (l*w).toFixed(2)+'<span class="result-main-unit">m²</span>';
+  document.getElementById(`${p}-speri`).textContent = (2*(l+w)).toFixed(2)+' m';
+  document.getElementById(`${p}-sdiag`).textContent = Math.sqrt(l*l+w*w).toFixed(2)+' m';
+  document.getElementById(`${p}-sr`).classList.add('show');
+  document.getElementById(`${p}-ssave`).style.display='flex';
+}
+
+function calcEnduit(p) {
+  const s = +document.getElementById(`${p}-el`).value||0;
+  const e = +document.getElementById(`${p}-ee`).value||15;
+  if (!s) return;
+  const vol = s * e/1000;
+  const poids = vol * 1800;
+  document.getElementById(`${p}-esacs`).innerHTML = Math.ceil(poids/30)+'<span class="result-main-unit">sacs</span>';
+  document.getElementById(`${p}-evol`).textContent = vol.toFixed(3)+' m³';
+  document.getElementById(`${p}-epoids`).textContent = Math.ceil(poids)+' kg';
+  document.getElementById(`${p}-er`).classList.add('show');
+  document.getElementById(`${p}-esave`).style.display='flex';
+}
+
+function calcSemelle(p) {
+  const l = +document.getElementById(`${p}-sfl`).value||0;
+  const w = +document.getElementById(`${p}-sfw`).value||0;
+  const h = +document.getElementById(`${p}-sfh`).value||0;
+  if (!l||!w||!h) return;
+  const vol = l*w*h;
+  document.getElementById(`${p}-sfvol`).innerHTML = vol.toFixed(2)+'<span class="result-main-unit">m³</span>';
+  document.getElementById(`${p}-sfsacs`).textContent = Math.ceil(vol/0.035);
+  document.getElementById(`${p}-sfciment`).textContent = Math.ceil(vol*350)+' kg';
+  document.getElementById(`${p}-sfr`).classList.add('show');
+  document.getElementById(`${p}-sfsave`).style.display='flex';
+}
+
+function simNiveau(p, val) {
+  document.getElementById(`${p}-nval`).textContent = parseFloat(val).toFixed(1)+'°';
+  const pct = (parseFloat(val)+15)/30;
+  document.getElementById(`${p}-bubble`).style.left = (15+pct*70)+'%';
+}
+
+function simAngle(p, val) {
+  document.getElementById(`${p}-aval`).textContent = val+'°';
+  const line = document.getElementById(`${p}-aline`);
+  if (line) {
+    line.setAttribute('transform', `rotate(${-val},100,130)`);
+    line.setAttribute('transform-origin', '100 130');
+  }
+}
+
+function saveAngle(p) {
+  const val = document.getElementById(`${p}-aval`).textContent;
+  if (p==='ph') phAddFeed('📏','Angle mesuré',`Angle : <strong>${val}</strong>`);
+  phGoBack();
+}
+
+function conv(p, from) {
+  if (from==='m2') { const v=+document.getElementById(`${p}-cm2`).value||0; document.getElementById(`${p}-ccm2`).value=(v*10000).toFixed(2); }
+  if (from==='cm2') { const v=+document.getElementById(`${p}-ccm2`).value||0; document.getElementById(`${p}-cm2`).value=(v/10000).toFixed(6); }
+  if (from==='kg') { const v=+document.getElementById(`${p}-ckg`).value||0; document.getElementById(`${p}-ct`).value=(v/1000).toFixed(6); }
+  if (from==='t') { const v=+document.getElementById(`${p}-ct`).value||0; document.getElementById(`${p}-ckg`).value=(v*1000).toFixed(2); }
+}
+
+function saveResult(p, tool) {
+  const g = id => { const el=document.getElementById(`${p}-${id}`); return el ? el.textContent.replace(/<[^>]*>/g,'') : '—'; };
+  const msgs = {
+    beton:            () => `🪣 Béton : <strong>${g('bvol')} m³</strong> · ${g('bsacs')} sacs`,
+    parpaing:         () => `🧱 Parpaings : <strong>${g('pchute')} u</strong> · ${g('pmortier')} mortier`,
+    surface:          () => `📐 Surface : <strong>${g('ssurf')} m²</strong> · Péri: ${g('speri')}`,
+    enduit:           () => { const couleur=(document.getElementById(`${p}-ecouleur`)||{}).value||''; return `🪣 Enduit : <strong>${g('esacs')} sacs</strong> · ${g('epoids')}${couleur?` · Couleur : <strong>${couleur}</strong>`:''}`;},
+    semelle:          () => `⬜ Semelle : <strong>${g('sfvol')} m³</strong> · ${g('sfsacs')} sacs`,
+    carrelage:        () => `🔲 Carrelage : <strong>${g('carnb')} carreaux</strong> · Colle: ${g('carcolle')} · Joint: ${g('carjoint')}`,
+    plinthe:          () => `📏 Plinthes : <strong>${g('plval')} ml</strong> (avec chutes)`,
+    tuyauterie:       () => `🔧 Tuyauterie : <strong>${g('tytot')} ml</strong> · EF:${g('tyef')} EC:${g('tyec')} EU:${g('tyeu')}`,
+    pente_ecoulement: () => `📉 Pente ${g('pepente')} sur ${g('pelong')} m → <strong>${g('peval')} cm</strong> dénivelé`,
+    section_cable:    () => `⚡ Câble : <strong>${g('scval')} mm²</strong> · ${g('scamp')}A · Disj. ${g('scdisj')}`,
+    puissance_elec:   () => `🔌 Puissance : <strong>${g('petot')} kW</strong> · ${g('peamp')}A · Disj. ${g('pedisj')}`,
+    deperdition:      () => `🌡️ Déperdition : <strong>${g('dpval')} W</strong> (${g('dpkw')} kW)`,
+    peinture:         () => `🎨 Peinture : <strong>${g('pntval')} L</strong> · ${g('pnt5')} bidons 5L`,
+    pente_toit:       () => `🏠 Toit : rampant <strong>${g('ptval')} m</strong> · Faîtage ${g('pthaut')} · ${g('ptdeg')}°`,
+    volume_bois:      () => `🪵 Bois : <strong>${g('vbval')} m³</strong> · ~${g('vbpoids')}`,
+    escalier:         () => `🚶 Escalier : <strong>${g('esnb')} marches</strong> · h=${g('eshm')}cm · giron=${g('esgiron')}cm`,
+    placo:            () => `🏗️ Placo : <strong>${g('plqchute')} plaques</strong> · ${g('plqrail')} ml rails`,
+  };
+  const msg = msgs[tool] ? msgs[tool]() : '';
+  phAddFeed('💾','Calcul sauvé', msg); phGoBack();
+}
+
+// ── Carrelage ──
+function calcCarrelage(p) {
+  const l=+document.getElementById(`${p}-carl`).value||0;
+  const w=+document.getElementById(`${p}-carw`).value||0;
+  const tl=+document.getElementById(`${p}-cartl`).value||60;
+  const tw=+document.getElementById(`${p}-cartw`).value||60;
+  const pct=+document.getElementById(`${p}-carpose`).value||10;
+  if(!l||!w) return;
+  const surf=l*w;
+  const surfCarreau=(tl/100)*(tw/100);
+  const nb=Math.ceil((surf*(1+pct/100))/surfCarreau);
+  document.getElementById(`${p}-carnb`).innerHTML=nb+'<span class="result-main-unit">u</span>';
+  document.getElementById(`${p}-carsurf`).textContent=surf.toFixed(2)+' m²';
+  document.getElementById(`${p}-carpct`).textContent='+'+pct+'%';
+  document.getElementById(`${p}-carcolle`).textContent=Math.ceil(surf*4/25)+' sacs';
+  document.getElementById(`${p}-carjoint`).textContent=Math.ceil(surf*1/5)+' sacs';
+  document.getElementById(`${p}-carr`).classList.add('show');
+  document.getElementById(`${p}-carsave`).style.display='flex';
+}
+
+// ── Plinthes ──
+function calcPlinthe(p) {
+  const l=+document.getElementById(`${p}-pll`).value||0;
+  const w=+document.getElementById(`${p}-plw`).value||0;
+  const portes=+document.getElementById(`${p}-plp`).value||0;
+  if(!l||!w) return;
+  const peri=2*(l+w)-(portes*0.9);
+  const avecChute=peri*1.07;
+  document.getElementById(`${p}-plval`).innerHTML=avecChute.toFixed(2)+'<span class="result-main-unit">ml</span>';
+  document.getElementById(`${p}-plperi`).textContent=peri.toFixed(2)+' m';
+  document.getElementById(`${p}-plchute`).textContent=avecChute.toFixed(2)+' ml';
+  document.getElementById(`${p}-plr`).classList.add('show');
+  document.getElementById(`${p}-plsave`).style.display='flex';
+}
+
+// ── Tuyauterie ──
+function calcTuyauterie(p) {
+  const ef=+document.getElementById(`${p}-tef`).value||0;
+  const ec=+document.getElementById(`${p}-tec`).value||0;
+  const eu=+document.getElementById(`${p}-teu`).value||0;
+  const tot=ef+ec+eu;
+  if(!tot) return;
+  document.getElementById(`${p}-tytot`).innerHTML=tot.toFixed(1)+'<span class="result-main-unit">ml</span>';
+  document.getElementById(`${p}-tyef`).textContent=ef.toFixed(1)+' m';
+  document.getElementById(`${p}-tyec`).textContent=ec.toFixed(1)+' m';
+  document.getElementById(`${p}-tyeu`).textContent=eu.toFixed(1)+' m';
+  document.getElementById(`${p}-tycoude`).textContent=Math.ceil(tot/2)+' u';
+  document.getElementById(`${p}-tyr`).classList.add('show');
+  document.getElementById(`${p}-tysave`).style.display='flex';
+}
+
+// ── Pente écoulement ──
+function calcPente(p) {
+  const l=+document.getElementById(`${p}-pel`).value||0;
+  const pct=+document.getElementById(`${p}-pepct`).value||2;
+  if(!l) return;
+  const deniv=l*pct;
+  document.getElementById(`${p}-peval`).innerHTML=deniv.toFixed(1)+'<span class="result-main-unit">cm</span>';
+  document.getElementById(`${p}-pelong`).textContent=l.toFixed(1)+' m';
+  document.getElementById(`${p}-pepente`).textContent=pct+'%';
+  document.getElementById(`${p}-per`).classList.add('show');
+  document.getElementById(`${p}-pesave`).style.display='flex';
+}
+
+// ── Section câble ──
+function calcSection(p) {
+  const w=+document.getElementById(`${p}-scw`).value||0;
+  const tension=+document.getElementById(`${p}-sctype`).value||230;
+  if(!w) return;
+  const amp=Math.ceil(w/tension);
+  let section='1.5';
+  let disj='10A';
+  if(amp>10){section='2.5';disj='16A';}
+  if(amp>16){section='4';disj='20A';}
+  if(amp>20){section='6';disj='25A';}
+  if(amp>25){section='10';disj='32A';}
+  document.getElementById(`${p}-scval`).innerHTML=section+'<span class="result-main-unit">mm²</span>';
+  document.getElementById(`${p}-scamp`).textContent=amp+' A';
+  document.getElementById(`${p}-scdisj`).textContent=disj;
+  document.getElementById(`${p}-scr`).classList.add('show');
+  document.getElementById(`${p}-scsave`).style.display='flex';
+}
+
+// ── Puissance électrique ──
+function calcPuissance(p) {
+  const e=+document.getElementById(`${p}-pee`).value||0;
+  const pr=+document.getElementById(`${p}-pep`).value||0;
+  const c=+document.getElementById(`${p}-pec`).value||0;
+  const ch=+document.getElementById(`${p}-pech`).value||0;
+  const tot=e+pr+c+ch;
+  if(!tot) return;
+  const amp=Math.ceil(tot/230);
+  let disj='30A';
+  if(amp>30)disj='45A';
+  if(amp>45)disj='60A';
+  document.getElementById(`${p}-petot`).innerHTML=(tot/1000).toFixed(2)+'<span class="result-main-unit">kW</span>';
+  document.getElementById(`${p}-peamp`).textContent=amp+' A';
+  document.getElementById(`${p}-pedisj`).textContent=disj;
+  document.getElementById(`${p}-per2`).classList.add('show');
+  document.getElementById(`${p}-pesave2`).style.display='flex';
+}
+
+// ── Déperdition thermique ──
+function calcDeperdition(p) {
+  const s=+document.getElementById(`${p}-dps`).value||0;
+  const h=+document.getElementById(`${p}-dph`).value||0;
+  const coef=+document.getElementById(`${p}-dpiso`).value||60;
+  if(!s||!h) return;
+  const vol=s*h;
+  const puissance=vol*coef;
+  document.getElementById(`${p}-dpval`).innerHTML=Math.ceil(puissance)+'<span class="result-main-unit">W</span>';
+  document.getElementById(`${p}-dpvol`).textContent=vol.toFixed(1)+' m³';
+  document.getElementById(`${p}-dpkw`).textContent=(puissance/1000).toFixed(2)+' kW';
+  document.getElementById(`${p}-dpr`).classList.add('show');
+  document.getElementById(`${p}-dpsave`).style.display='flex';
+}
+
+// ── Peinture ──
+function calcPeinture(p) {
+  const s=+document.getElementById(`${p}-pnts`).value||0;
+  const c=+document.getElementById(`${p}-pntc`).value||2;
+  const r=+document.getElementById(`${p}-pntr`).value||10;
+  if(!s) return;
+  const litres=Math.ceil((s*c)/r);
+  document.getElementById(`${p}-pntval`).innerHTML=litres+'<span class="result-main-unit">L</span>';
+  document.getElementById(`${p}-pnt5`).textContent=Math.ceil(litres/5)+' bidon(s)';
+  document.getElementById(`${p}-pnt10`).textContent=Math.ceil(litres/10)+' bidon(s)';
+  document.getElementById(`${p}-pntr2`).classList.add('show');
+  document.getElementById(`${p}-pntsave`).style.display='flex';
+}
+
+// ── Pente toit ──
+function calcPenteToit(p) {
+  const l=+document.getElementById(`${p}-ptl`).value||0;
+  const pct=+document.getElementById(`${p}-ptp`).value||0;
+  if(!l||!pct) return;
+  const demilargeur=l/2;
+  const haut=(demilargeur*pct)/100;
+  const rampant=Math.sqrt(demilargeur*demilargeur+haut*haut);
+  const deg=Math.atan(pct/100)*180/Math.PI;
+  document.getElementById(`${p}-ptval`).innerHTML=rampant.toFixed(2)+'<span class="result-main-unit">m</span>';
+  document.getElementById(`${p}-pthaut`).textContent=haut.toFixed(2)+' m';
+  document.getElementById(`${p}-ptdeg`).textContent=deg.toFixed(1)+'°';
+  document.getElementById(`${p}-ptr`).classList.add('show');
+  document.getElementById(`${p}-ptsave`).style.display='flex';
+}
+
+// ── Volume bois ──
+function calcBois(p) {
+  const a=+document.getElementById(`${p}-vba`).value||0;
+  const b=+document.getElementById(`${p}-vbb`).value||0;
+  const l=+document.getElementById(`${p}-vbl`).value||0;
+  const n=+document.getElementById(`${p}-vbn`).value||1;
+  if(!a||!b||!l) return;
+  const unitVol=(a/1000)*(b/1000)*l;
+  const totVol=unitVol*n;
+  document.getElementById(`${p}-vbval`).innerHTML=totVol.toFixed(4)+'<span class="result-main-unit">m³</span>';
+  document.getElementById(`${p}-vbunit`).textContent=unitVol.toFixed(4)+' m³';
+  document.getElementById(`${p}-vbpoids`).textContent=Math.ceil(totVol*600)+' kg';
+  document.getElementById(`${p}-vbr`).classList.add('show');
+  document.getElementById(`${p}-vbsave`).style.display='flex';
+}
+
+// ── Escalier (formule Blondel : 2h+g = 63cm) ──
+function calcEscalier(p) {
+  const H=+document.getElementById(`${p}-esh`).value||0;
+  const L=+document.getElementById(`${p}-esl`).value||0;
+  if(!H) return;
+  const nb=Math.round(H/17);
+  const hm=H/nb;
+  const giron=L>0 ? Math.floor(L/nb) : Math.floor(63-(2*hm));
+  const blondel=(2*hm+giron).toFixed(1);
+  const ok=blondel>=60&&blondel<=65;
+  document.getElementById(`${p}-esnb`).innerHTML=nb+'<span class="result-main-unit">m.</span>';
+  document.getElementById(`${p}-eshm`).textContent=hm.toFixed(1)+' cm';
+  document.getElementById(`${p}-esgiron`).textContent=giron+' cm';
+  document.getElementById(`${p}-esblondel`).textContent=blondel+' cm '+(ok?'✓':'⚠');
+  document.getElementById(`${p}-eslong`).textContent=(giron*nb)+' cm';
+  document.getElementById(`${p}-esr`).classList.add('show');
+  document.getElementById(`${p}-essave`).style.display='flex';
+}
+
+// ── Plaques de plâtre ──
+function calcPlaco(p) {
+  const s=+document.getElementById(`${p}-plqs`).value||0;
+  const format=+document.getElementById(`${p}-plqformat`).value||2;
+  const entraxe=+document.getElementById(`${p}-plqe`).value||60;
+  if(!s) return;
+  const nb=Math.ceil(s/format);
+  const avecChute=Math.ceil(nb*1.1);
+  const rails=Math.ceil((s/entraxe)*100+Math.sqrt(s)*2);
+  const vis=Math.ceil(s*15/500);
+  document.getElementById(`${p}-plqnb`).innerHTML=nb+'<span class="result-main-unit">u</span>';
+  document.getElementById(`${p}-plqchute`).textContent=avecChute;
+  document.getElementById(`${p}-plqrail`).textContent=rails+' ml';
+  document.getElementById(`${p}-plqvis`).textContent=vis+' boîte(s)';
+  document.getElementById(`${p}-plqr`).classList.add('show');
+  document.getElementById(`${p}-plqsave`).style.display='flex';
+}
+
+
+
+// ══════════════════════════
+// CROQUIS
+// ══════════════════════════
+function initCanvas(id) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  const wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#F5F0E8';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  let drawing = false, lx=0, ly=0;
+  const getSizeId = () => id==='ph-canvas' ? 'ph-cr-size' : 'tab-cr-size';
+  const getPos = e => {
+    const r = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return [src.clientX-r.left, src.clientY-r.top];
+  };
+  const start = e => { drawing=true; [lx,ly]=getPos(e); e.preventDefault(); };
+  const draw = e => {
+    if (!drawing) return;
+    const [x,y] = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lx,ly); ctx.lineTo(x,y);
+    ctx.strokeStyle = crColor;
+    ctx.lineWidth = +(document.getElementById(getSizeId())||{value:3}).value;
+    ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.stroke();
+    [lx,ly]=[x,y];
+    e.preventDefault();
+  };
+  const stop = () => drawing=false;
+  canvas.addEventListener('mousedown',start);
+  canvas.addEventListener('mousemove',draw);
+  canvas.addEventListener('mouseup',stop);
+  canvas.addEventListener('mouseleave',stop);
+  canvas.addEventListener('touchstart',start,{passive:false});
+  canvas.addEventListener('touchmove',draw,{passive:false});
+  canvas.addEventListener('touchend',stop);
+}
+
+function clearCanvas(id) {
+  const c=document.getElementById(id); if(!c)return;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle='#F5F0E8'; ctx.fillRect(0,0,c.width,c.height);
+}
+
+function saveCroquis(id) {
+  const canvas = document.getElementById(id);
+  const now = new Date();
+  const t = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  let imgHTML = '<div class="fi-img">🖊️ Croquis enregistré</div>';
+  if (canvas) {
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      imgHTML = `<img src="${dataUrl}" style="width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--border)" alt="Croquis">`;
+    } catch(e) { /* canvas vide ou erreur */ }
+  }
+  phAddFeed('✏️', 'Croquis', imgHTML);
+  phGoBack();
+}
+
+function setCrColor(el, color) {
+  crColor = color;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── Navigation principale ──
+function phScreen(id) {
+  document.querySelectorAll('#app-phone .screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('ph-' + id).classList.add('active');
+  if (id === 'croquis') setTimeout(() => initCanvas('ph-canvas'), 100);
+  if (id === 'dossiers') buildDossiersGrid();
+}
+
+// ── Grille des dossiers filtrée par métier ──
+async function buildDossiersGrid() {
+  const grid = document.getElementById('ph-dossiers-grid');
+  if (!grid) return;
+  grid.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:20px;color:var(--text-muted);font-size:12px">Chargement…</div>';
+
+  const allSaved = await getAllFromDB();
+  grid.innerHTML = '';
+
+  // ── 1. Dossiers utilisateur ──
+  allSaved.sort((a,b) => new Date(b.savedAt||0) - new Date(a.savedAt||0));
+  allSaved.forEach(d => {
+    const s = STATUTS.find(x=>x.id===d.statut) || STATUTS[2];
+    const dateShort = d.savedAt ? new Date(d.savedAt).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) : '';
+    const card = document.createElement('div');
+    card.className = 'dossier-card';
+    card.style.position = 'relative';
+    card.innerHTML = `
+      <div class="dc-thumb">📁</div>
+      <div class="dc-info">
+        <div class="dc-name">${d.client}</div>
+        <div class="dc-date">${dateShort}</div>
+        <div class="dc-badge" style="background:${s.color}22;color:${s.color};border:1px solid ${s.color}55">${s.label}</div>
+      </div>
+      <div onclick="event.stopPropagation();deleteDossier('${d.key}','${d.client.replace(/'/g,"\\'")}')"
+           style="position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:rgba(211,47,47,0.15);color:#E74C3C;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer">✕</div>`;
+    card.onclick = async () => {
+      currentDossierKey = d.key;
+      document.getElementById('ph-client').textContent = d.client;
+      document.getElementById('ph-date').textContent   = d.date;
+      setStatut(d.statut || 'en_cours');
+      document.getElementById('ph-feed').innerHTML = d.html || '';
+      phInDossier = true;
+      buildSidebar();
+      phScreen('dossier');
+    };
+    grid.appendChild(card);
+  });
+
+  if (!grid.hasChildNodes()) {
+    grid.innerHTML = '<div style="grid-column:span 2;text-align:center;padding:40px 20px;color:var(--text-muted);font-size:13px">Aucun dossier.<br>Créez-en un depuis l\'accueil.</div>';
+  }
+}
+
+
+// ══════════════════════════
+// CALCULATRICE ENDUIT
+// ══════════════════════════
+const calcState = {};
+
+function calcKey(p, key) {
+  if (!calcState[p]) calcState[p] = { expr: '', justEvaled: false };
+  const s = calcState[p];
+  const screen = document.getElementById(`${p}-calc-screen`);
+  if (!screen) return;
+
+  if (key === 'C') {
+    s.expr = ''; s.justEvaled = false;
+    screen.textContent = '0'; return;
+  }
+  if (key === '=') {
+    try {
+      const result = Function('"use strict"; return (' + s.expr + ')')();
+      const rounded = Math.round(result * 100) / 100;
+      screen.textContent = rounded;
+      s.expr = String(rounded);
+      s.justEvaled = true;
+    } catch(e) { screen.textContent = 'Err'; s.expr = ''; }
+    return;
+  }
+  // si on tape un chiffre après = on repart
+  if (s.justEvaled && '0123456789.'.includes(key)) { s.expr = ''; s.justEvaled = false; }
+  else if (s.justEvaled) { s.justEvaled = false; }
+
+  s.expr += key;
+  screen.textContent = s.expr;
+}
+
+function calcInject(p) {
+  const screen = document.getElementById(`${p}-calc-screen`);
+  const field = document.getElementById(`${p}-el`);
+  if (!screen || !field) return;
+  const val = parseFloat(screen.textContent);
+  if (!isNaN(val) && val > 0) {
+    field.value = val;
+    field.style.borderColor = 'var(--jaune)';
+    setTimeout(() => field.style.borderColor = '', 1000);
+  }
+}
+
+// ══════════════════════════
+// PLAN INSERTION
+// ══════════════════════════
+function phInsertPlan() {
+  document.getElementById('ph-plan-input').click();
+}
+
+function tabInsertPlan() {
+  document.getElementById('tab-plan-input').click();
+}
+
+function handlePlanFile(input, p) {
+  const file = input.files[0];
+  if (!file) return;
+  const isPdf = file.type === 'application/pdf';
+  const now = new Date();
+  const t = now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+  const feed = document.getElementById(`${p}-feed`);
+
+  if (isPdf) {
+    // PDF — affiche une carte avec nom du fichier
+    const el = document.createElement('div');
+    el.className = 'feed-item';
+    el.innerHTML = `
+      <div class="fi-type">🗺️ Plan inséré</div>
+      <div style="display:flex;align-items:center;gap:10px;background:var(--anthracite3);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:6px">
+        <div style="font-size:28px">📄</div>
+        <div>
+          <div style="font-weight:700;font-size:13px">${file.name}</div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:2px">PDF · ${(file.size/1024).toFixed(0)} Ko</div>
+        </div>
+      </div>
+      <div class="fi-time">${t}</div>
+    `;
+    feed.appendChild(el);
+  } else {
+    // Image — affiche un aperçu
+    const reader = new FileReader();
+    reader.onload = e => {
+      const el = document.createElement('div');
+      el.className = 'feed-item';
+      el.innerHTML = `
+        <div class="fi-type">🗺️ Plan inséré</div>
+        <img src="${e.target.result}" style="width:100%;border-radius:8px;margin-top:6px;border:1px solid var(--border)" alt="Plan">
+        <div class="fi-time">${t}</div>
+      `;
+      feed.appendChild(el);
+      feed.scrollTop = feed.scrollHeight;
+    };
+    reader.readAsDataURL(file);
+  }
+  feed.scrollTop = feed.scrollHeight;
+  input.value = ''; // reset pour permettre de réinsérer le même fichier
+}
+
+// ══════════════════════════
+// ONBOARDING DATA
+// ══════════════════════════
+const METIERS = [
+  { id:'macon',       icon:'🧱', name:'Maçon' },
+  { id:'carreleur',   icon:'🔲', name:'Carreleur' },
+  { id:'plombier',    icon:'🔧', name:'Plombier' },
+  { id:'electricien', icon:'⚡', name:'Électricien' },
+  { id:'chauffagiste',icon:'🔥', name:'Chauffagiste' },
+  { id:'peintre',     icon:'🎨', name:'Peintre' },
+  { id:'charpentier', icon:'🪵', name:'Charpentier' },
+  { id:'menuisier',   icon:'🚪', name:'Menuisier' },
+  { id:'plaquiste',   icon:'🏗️', name:'Plaquiste' },
+  { id:'conducteur',  icon:'📋', name:'Conducteur de travaux' },
+];
+
+const OUTILS_PAR_METIER = {
+  macon:        ['beton','parpaing','surface','enduit','semelle','niveau','angle','conv'],
+  carreleur:    ['carrelage','surface','conv','niveau','angle','plinthe'],
+  plombier:     ['pente_ecoulement','tuyauterie','surface','conv','niveau','angle'],
+  electricien:  ['section_cable','puissance_elec','surface','conv','angle'],
+  chauffagiste: ['deperdition','surface','conv','niveau'],
+  peintre:      ['peinture','surface','conv'],
+  charpentier:  ['pente_toit','volume_bois','surface','angle','niveau','conv'],
+  menuisier:    ['escalier','surface','angle','niveau','conv'],
+  plaquiste:    ['placo','surface','conv','niveau','angle'],
+  conducteur:   ['beton','parpaing','surface','enduit','semelle','carrelage','peinture','pente_toit','placo','niveau','angle','conv'],
+};
+
+const OUTILS_DEF = [
+  // ── Maçonnerie ──
+  { id:'beton',           icon:'🪣',  name:'Volume béton',        metier:'Maçon' },
+  { id:'parpaing',        icon:'🧱',  name:'Parpaings & mortier', metier:'Maçon' },
+  { id:'enduit',          icon:'🏚️', name:'Enduit',               metier:'Maçon' },
+  { id:'semelle',         icon:'⬜',  name:'Semelle filante',      metier:'Maçon' },
+  // ── Carreleur ──
+  { id:'carrelage',       icon:'🔲',  name:'Carrelage',            metier:'Carreleur' },
+  { id:'plinthe',         icon:'📏',  name:'Plinthes',             metier:'Carreleur' },
+  // ── Plombier ──
+  { id:'tuyauterie',      icon:'🔧',  name:'Métré tuyauterie',     metier:'Plombier' },
+  { id:'pente_ecoulement',icon:'📉',  name:'Pente écoulement',     metier:'Plombier' },
+  // ── Électricien ──
+  { id:'section_cable',   icon:'⚡',  name:'Section de câble',     metier:'Électricien' },
+  { id:'puissance_elec',  icon:'🔌',  name:'Puissance & disjoncteur', metier:'Électricien' },
+  // ── Chauffagiste ──
+  { id:'deperdition',     icon:'🌡️', name:'Déperdition thermique', metier:'Chauffagiste' },
+  // ── Peintre ──
+  { id:'peinture',        icon:'🎨',  name:'Quantité peinture',    metier:'Peintre' },
+  // ── Charpentier ──
+  { id:'pente_toit',      icon:'🏠',  name:'Pente de toit',        metier:'Charpentier' },
+  { id:'volume_bois',     icon:'🪵',  name:'Volume de bois',       metier:'Charpentier' },
+  // ── Menuisier ──
+  { id:'escalier',        icon:'🚶',  name:'Calcul escalier',      metier:'Menuisier' },
+  // ── Plaquiste ──
+  { id:'placo',           icon:'🏗️', name:'Plaques de plâtre',    metier:'Plaquiste' },
+  // ── Communs ──
+  { id:'surface',         icon:'📐',  name:'Surface & périmètre',  metier:'Tous' },
+  { id:'niveau',          icon:'🫧',  name:'Niveau à bulle',       metier:'Tous' },
+  { id:'angle',           icon:'📐',  name:"Rapporteur d'angle",   metier:'Tous' },
+  { id:'conv',            icon:'🔄',  name:'Convertisseur',        metier:'Tous' },
+];
+
+let selectedMetiers = new Set();
+let selectedOutils  = new Set();
+
+// ── Build étape 1 ──
+function buildOb1(prefix) {
+  const grid = document.getElementById(`${prefix}-ob1-grid`);
+  if (!grid) return;
+  grid.innerHTML = '';
+  METIERS.forEach(m => {
+    const div = document.createElement('div');
+    div.className = 'ob-card' + (selectedMetiers.has(m.id) ? ' selected' : '');
+    div.innerHTML = `<div class="ob-card-icon">${m.icon}</div><div class="ob-card-name">${m.name}</div><div class="ob-card-check">${selectedMetiers.has(m.id)?'✓':''}</div>`;
+    div.onclick = () => {
+      if (selectedMetiers.has(m.id)) selectedMetiers.delete(m.id);
+      else selectedMetiers.add(m.id);
+      buildOb1(prefix);
+      document.getElementById(`${prefix}-ob1-next`).disabled = selectedMetiers.size === 0;
+    };
+    grid.appendChild(div);
+  });
+}
+
+// ── Build étape 2 ──
+function buildOb2(prefix) {
+  // Collecter les outils suggérés par les métiers sélectionnés
+  const suggested = new Set();
+  selectedMetiers.forEach(m => (OUTILS_PAR_METIER[m]||[]).forEach(o => suggested.add(o)));
+
+  // Pré-sélectionner les suggérés si rien n'est encore choisi
+  if (selectedOutils.size === 0) suggested.forEach(o => selectedOutils.add(o));
+
+  const sub = document.getElementById(`${prefix}-ob2-sub`);
+  if (sub) {
+    const names = [...selectedMetiers].map(id => METIERS.find(m=>m.id===id)?.name).filter(Boolean);
+    sub.textContent = names.join(', ') + ' — choisissez vos outils';
+  }
+
+  const grid = document.getElementById(`${prefix}-ob2-grid`);
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  OUTILS_DEF.forEach(o => {
+    const isSuggested = suggested.has(o.id);
+    const isSelected  = selectedOutils.has(o.id);
+    const div = document.createElement('div');
+    div.className = 'ob-card' + (isSelected ? ' selected' : '');
+    div.innerHTML = `
+      <div class="ob-card-icon">${o.icon}</div>
+      <div class="ob-card-name">${o.name}</div>
+      ${isSuggested ? `<div style="font-size:9px;color:var(--jaune);font-family:'Rajdhani',sans-serif;font-weight:700;letter-spacing:0.5px">RECOMMANDÉ</div>` : ''}
+      <div class="ob-card-check">${isSelected?'✓':''}</div>
+    `;
+    div.onclick = () => {
+      if (selectedOutils.has(o.id)) selectedOutils.delete(o.id);
+      else selectedOutils.add(o.id);
+      buildOb2(prefix);
+      document.getElementById(`${prefix}-ob2-next`).disabled = selectedOutils.size === 0;
+    };
+    grid.appendChild(div);
+  });
+
+  document.getElementById(`${prefix}-ob2-next`).disabled = selectedOutils.size === 0;
+}
+
+function phOb1Next() {
+  selectedOutils.clear();
+  buildOb2('ph');
+  phScreen('ob2');
+}
+
+function phOb2Finish() {
+  applyOutilsToHome('ph');
+  buildSidebar();
+  // Sauvegarder le choix pour ne plus afficher l'onboarding
+  localStorage.setItem('sc_metiers', JSON.stringify([...selectedMetiers]));
+  localStorage.setItem('sc_outils',  JSON.stringify([...selectedOutils]));
+  phScreen('home');
+}
+
+// ── Sidebar dynamique ──
+const ANGLE_SVG_SB = `<svg viewBox="0 0 24 24" width="22" height="22" xmlns="http://www.w3.org/2000/svg"><path d="M 3 18 A 9 9 0 0 1 21 18" fill="none" stroke="#F5C400" stroke-width="2"/><line x1="3" y1="18" x2="21" y2="18" stroke="#F5C400" stroke-width="1.5"/><line x1="12" y1="18" x2="19" y2="7" stroke="#F5C400" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1.5" fill="#F5C400"/></svg>`;
+
+function buildSidebar() {
+  const sidebar = document.getElementById('ph-sidebar');
+  if (!sidebar) return;
+  sidebar.innerHTML = '';
+  [...selectedOutils].forEach(id => {
+    const o = OUTILS_DEF.find(d => d.id === id);
+    if (!o) return;
+    const div = document.createElement('div');
+    div.className = 'sb-btn'; div.title = o.name;
+    div.innerHTML = id === 'angle' ? ANGLE_SVG_SB : o.icon;
+    div.onclick = () => phTool(id);
+    sidebar.appendChild(div);
+  });
+  const add = html => { const d=document.createElement('div'); d.innerHTML=html; sidebar.appendChild(d.firstChild); };
+  add('<div class="sb-divider"></div>');
+  add('<div class="sb-btn" title="Photo" onclick="phAddPhoto()">📷</div>');
+  add('<div class="sb-btn" title="Croquis" onclick="phScreen(\'croquis\')">✏️</div>');
+  add('<div class="sb-divider"></div>');
+  add('<div class="sb-btn" title="Export PDF" onclick="exportDossierPDF()">📤</div>');
+  add('<div class="sb-btn" title="Insérer un plan" onclick="phInsertPlan()">🗺️</div>');
+}
+
+// ── Bouton + ajouter outil ──
+function phAddOutil() {
+  const grid = document.getElementById('ph-add-outil-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  // Grouper par métier
+  const groups = {};
+  OUTILS_DEF.forEach(o => {
+    if (!groups[o.metier]) groups[o.metier] = [];
+    groups[o.metier].push(o);
+  });
+  Object.entries(groups).forEach(([metier, outils]) => {
+    const label = document.createElement('div');
+    label.style.cssText = 'grid-column:span 2;font-family:Rajdhani,sans-serif;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);padding:8px 0 4px';
+    label.textContent = metier;
+    grid.appendChild(label);
+    outils.forEach(o => {
+      const sel = selectedOutils.has(o.id);
+      const card = document.createElement('div');
+      card.className = 'ob-card' + (sel ? ' selected' : '');
+      card.innerHTML = `<div class="ob-card-icon">${o.icon}</div><div class="ob-card-name">${o.name}</div><div class="ob-card-check">${sel?'✓':''}</div>`;
+      card.onclick = () => {
+        if (selectedOutils.has(o.id)) selectedOutils.delete(o.id);
+        else selectedOutils.add(o.id);
+        applyOutilsToHome('ph'); buildSidebar();
+        localStorage.setItem('sc_metiers', JSON.stringify([...selectedMetiers]));
+        localStorage.setItem('sc_outils',  JSON.stringify([...selectedOutils]));
+        phAddOutil();
+      };
+      grid.appendChild(card);
+    });
+  });
+  document.getElementById('ph-add-outil-modal').classList.add('open');
+}
+
+// ── Appliquer les outils sélectionnés à l'onboarding home ──
+function applyOutilsToHome(prefix) {
+  const container = document.getElementById(`${prefix}-tools`);
+  if (!container) return;
+  // Vider et reconstruire avec les outils sélectionnés
+  container.innerHTML = '<div class="section-label">Outils rapides</div>';
+  OUTILS_DEF.filter(o => selectedOutils.has(o.id)).forEach(o => {
+    const isAngle = o.id === 'angle';
+    const iconHTML = isAngle
+      ? `<div class="tool-row-icon ic-y" style="padding:0"><svg viewBox="0 0 42 42" width="42" height="42"><rect width="42" height="42" rx="8" fill="rgba(245,196,0,0.12)"/><path d="M 8 30 A 13 13 0 0 1 34 30" fill="none" stroke="#F5C400" stroke-width="2.5"/><line x1="8" y1="30" x2="34" y2="30" stroke="#F5C400" stroke-width="2"/><line x1="21" y1="30" x2="30" y2="14" stroke="#F5C400" stroke-width="2" stroke-linecap="round"/><circle cx="21" cy="30" r="2" fill="#F5C400"/></svg></div>`
+      : `<div class="tool-row-icon ic-y">${o.icon}</div>`;
+    const btn = document.createElement('button');
+    btn.className = 'tool-row';
+    btn.innerHTML = `${iconHTML}<div class="tool-row-info"><div class="tool-row-name">${o.name}</div></div><div class="tool-row-arrow">›</div>`;
+    btn.onclick = () => phTool(o.id);
+    container.appendChild(btn);
+  });
+}
+
+// Init onboarding on load
+window.addEventListener('load', () => {
+  initDB(); // pré-initialiser IndexedDB
+  setTimeout(() => { initCanvas('ph-canvas'); }, 300);
+
+  // Restaurer le choix de métier/outils si déjà fait
+  try {
+    const savedMetiers = localStorage.getItem('sc_metiers');
+    const savedOutils  = localStorage.getItem('sc_outils');
+    if (savedMetiers && savedOutils) {
+      JSON.parse(savedMetiers).forEach(m => selectedMetiers.add(m));
+      JSON.parse(savedOutils).forEach(o => selectedOutils.add(o));
+      applyOutilsToHome('ph');
+      buildSidebar();
+      phScreen('home'); // sauter l'onboarding
+      return;
+    }
+  } catch(e) {}
+
+  // Première utilisation → onboarding
+  buildOb1('ph');
+});
+
+// Mode clair/nuit via double-tap sur le logo
+function toggleMode() {
+  const app = document.getElementById('app-phone');
+  app.classList.toggle('light-mode');
+}
+
+// Réinitialiser l'onboarding
+function resetOnboarding() {
+  if (!confirm('Changer de corps de métier ?\nVos dossiers seront conservés.')) return;
+  localStorage.removeItem('sc_metiers');
+  localStorage.removeItem('sc_outils');
+  selectedMetiers.clear();
+  selectedOutils.clear();
+  buildOb1('ph');
+  phScreen('ob1');
+}
+</script>
+</body>
+</html>
